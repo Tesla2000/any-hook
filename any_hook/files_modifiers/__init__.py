@@ -22,6 +22,9 @@ from any_hook.files_modifiers.len_as_bool import LenAsBool
 from any_hook.files_modifiers.local_imports import LocalImports
 from any_hook.files_modifiers.local_imports_to_top import LocalImportsToTop
 from any_hook.files_modifiers.mark_any import MarkAny
+from any_hook.files_modifiers.model_validator_return_check import (
+    ModelValidatorReturnCheck,
+)
 from any_hook.files_modifiers.object_to_any import ObjectToAny
 from any_hook.files_modifiers.open_to_path import OpenToPath
 from any_hook.files_modifiers.private_import_detector import (
@@ -55,6 +58,7 @@ _modifier_types: list[type] = [
     ForbiddenFunctions,
     LeakyMappingTyping,
     FieldValidatorCheck,
+    ModelValidatorReturnCheck,
     UtcNowToDatetimeNow,
     LenAsBool,
     TypingToBuiltin,
@@ -86,6 +90,7 @@ __all__ = [
     "ForbiddenFunctions",
     "LeakyMappingTyping",
     "FieldValidatorCheck",
+    "ModelValidatorReturnCheck",
     "UtcNowToDatetimeNow",
     "LenAsBool",
     "TypingToBuiltin",
@@ -137,6 +142,7 @@ if TYPE_CHECKING:
             ForbiddenFunctions,
             LeakyMappingTyping,
             FieldValidatorCheck,
+            ModelValidatorReturnCheck,
             UtcNowToDatetimeNow,
             LenAsBool,
             TypingToBuiltin,
