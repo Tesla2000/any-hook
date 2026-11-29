@@ -14,6 +14,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -67,7 +68,9 @@ class _ReturnTupleParensDropTransformer(IgnoreAwareTransformer):
 class ReturnTupleParensDrop(
     SeparateModifier[_ReturnTupleParensDropTransformer]
 ):
-    type: Literal["return-tuple-parens-drop"] = "return-tuple-parens-drop"
+    type: Literal[BaseModifierType.return_tuple_parens_drop] = (
+        BaseModifierType.return_tuple_parens_drop
+    )
 
     def create_transformer(
         self, ignore_pattern: re.Pattern[str]

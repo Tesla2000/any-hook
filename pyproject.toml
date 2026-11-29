@@ -44,6 +44,7 @@ source = ["any_hook"]
 fail_under = 100
 show_missing = true
 skip_covered = true
+exclude_also = ["case _ as never:"]
 
 
 [tool.isort]

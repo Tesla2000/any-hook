@@ -31,6 +31,7 @@ from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
 from any_hook.files_modifiers._import_adder import ModuleImportAdder
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 _READ_MODES = frozenset({"r", "rt", "tr", ""})
@@ -270,7 +271,9 @@ class OpenToPath(SeparateModifier[_OpenToPathTransformer]):
             >>> content = Path("file.txt").read_text(encoding="utf-8")
     """
 
-    type: Literal["open-to-path"] = "open-to-path"
+    type: Literal[BaseModifierType.open_to_path] = (
+        BaseModifierType.open_to_path
+    )
     import_adder: ModuleImportAdder = Field(default_factory=ModuleImportAdder)
 
     def create_transformer(

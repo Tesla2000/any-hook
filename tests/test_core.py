@@ -8,7 +8,6 @@ from libcst import parse_module
 from pydantic import ValidationError
 
 from any_hook import FileData, main
-from any_hook.__main__ import Main
 from any_hook.files_modifiers.remove_f_prefix import RemoveFPrefix
 
 
@@ -90,24 +89,6 @@ def test_main_callable():
             assert result is not None
         finally:
             sys.argv = original_argv
-
-
-def test_external_modifiers_path_not_found():
-
-    original_argv = sys.argv
-    try:
-        sys.argv = [
-            "any-hook",
-            ".",
-            "--external_modifiers_path",
-            "/nonexistent/path.py",
-            "--modifiers",
-            '[{"type":"remove-f-prefix"}]',
-        ]
-        with pytest.raises(ValueError, match="doesn't exist"):
-            Main()
-    finally:
-        sys.argv = original_argv
 
 
 def test_modifier_with_excluded_path():

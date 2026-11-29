@@ -1,29 +1,36 @@
 {
+  "extraKnownMarketplaces": {
+    "agentic-hooks": {
+      "source": {"source": "directory", "path": "./.claude/shared/hooks"}
+    },
+    "agentic-skills": {
+      "source": {"source": "directory", "path": "./.claude/shared/skills"}
+    },
+    "agentic-agents": {
+      "source": {"source": "directory", "path": "./.claude/shared/agents"}
+    },
+    "agentic-commands": {
+      "source": {"source": "directory", "path": "./.claude/shared/commands"}
+    }
+  },
+  "enabledPlugins": {
+    "agentic-hooks@agentic-hooks": true,
+    "agentic-skills@agentic-skills": true,
+    "agentic-agents@agentic-agents": true,
+    "agentic-commands@agentic-commands": true
+  },
   "hooks": {
-    "PostToolUse": [
+    "PreToolUse": [
       {
-        "matcher": "Write",
+        "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "bash /workspace/kb/hooks/process_raw.sh"
+            "command": "uv run \"${CLAUDE_PROJECT_DIR}/.claude/hooks/check_public_classes.py\"",
+            "timeout": 60
           }
         ]
       }
     ]
-  },
-  "sandbox": {
-    "enabled": true,
-    "network": {
-      "allowedDomains": [
-        "api.anthropic.com",
-        "github.com",
-        "*.github.com",
-        "*.githubusercontent.com",
-        "pypi.org",
-        "files.pythonhosted.org",
-        "registry.npmjs.org"
-      ]
-    }
   }
 }

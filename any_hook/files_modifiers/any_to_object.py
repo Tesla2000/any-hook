@@ -22,6 +22,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 SmallStatementType: TypeAlias = Union[ImportFrom, BaseSmallStatement]
@@ -147,7 +148,9 @@ class AnyToObject(SeparateModifier[_AnyToObjectTransformer]):
             ...     return [x]
     """
 
-    type: Literal["any-to-object"] = "any-to-object"
+    type: Literal[BaseModifierType.any_to_object] = (
+        BaseModifierType.any_to_object
+    )
 
     def create_transformer(
         self, ignore_pattern: re.Pattern[str]

@@ -1,21 +1,8 @@
-import typing
 from pathlib import Path
 
-from pydantic import BaseModel
-
-from any_hook.files_modifiers import AnyModifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 _README = Path(__file__).parent.parent / "README.md"
-
-
-def _collect_type_values(hint: object) -> list[str]:
-    result = []
-    for arg in typing.get_args(hint):
-        if typing.get_args(arg):
-            result.extend(_collect_type_values(arg))
-        elif isinstance(arg, type) and issubclass(arg, BaseModel):
-            result.append(arg.model_fields["type"].default)
-    return result
 
 
 class TestReadme:
@@ -25,5 +12,5 @@ class TestReadme:
             for line in _README.read_text().splitlines()
             if line.startswith("### ")
         }
-        for type_value in _collect_type_values(AnyModifier):
-            assert type_value in headings
+        for modifier_type in BaseModifierType:
+            assert modifier_type.value in headings

@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import (
+    WorkflowEnvToExampleModifierType,
+)
 
 
 class _EnvFileState(BaseModel):
@@ -45,7 +48,9 @@ class WorkflowEnvToExample(Modifier):
         are added under their source file section.
     """
 
-    type: Literal["workflow-env-to-example"] = "workflow-env-to-example"
+    type: Literal[WorkflowEnvToExampleModifierType.workflow_env_to_example] = (
+        WorkflowEnvToExampleModifierType.workflow_env_to_example
+    )
     workflow_paths: tuple[Path, ...] = Field(
         description="Paths to workflow files to extract env variables from"
     )

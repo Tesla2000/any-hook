@@ -19,6 +19,7 @@ from any_hook.files_modifiers._base import Modifier
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 if TYPE_CHECKING:
@@ -65,7 +66,7 @@ class Agito(Modifier):
     autonomous to be absorbed — and should be kept outside Agito.
     """
 
-    type: Literal["agito"] = "agito"
+    type: Literal[BaseModifierType.agito] = BaseModifierType.agito
     modifiers: Annotated[tuple["AnyModifier", ...], Field(min_length=1)]
 
     def modify(self, data: Iterable[FileData]) -> bool:

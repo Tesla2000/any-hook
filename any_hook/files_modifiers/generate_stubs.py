@@ -16,6 +16,7 @@ from pydantic_settings import BaseSettings
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import GenerateStubsModifierType
 
 _PYDANTIC_BASES = frozenset(
     {BaseModel.__name__, BaseSettings.__name__, RootModel.__name__}
@@ -401,7 +402,9 @@ class GenerateStubs(Modifier):
         Only processes files from FileData that are under one of the directories.
     """
 
-    type: Literal["generate-stubs"] = "generate-stubs"
+    type: Literal[GenerateStubsModifierType.generate_stubs] = (
+        GenerateStubsModifierType.generate_stubs
+    )
     directories: tuple[Path, ...] = Field(
         min_length=1,
         description="Source directories; only FileData paths under these are stubbed.",

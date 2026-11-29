@@ -21,6 +21,7 @@ from pydantic import Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.services import ClassHierarchyDetector, ImportPathTracker
 
 
@@ -172,8 +173,8 @@ class InstanceOfPydanticModelDetector(Modifier):
         Use excluded_paths or included_paths (inherited from Modifier) to filter files.
     """
 
-    type: Literal["instance-of-pydantic-model-detector"] = (
-        "instance-of-pydantic-model-detector"
+    type: Literal[BaseModifierType.instance_of_pydantic_model_detector] = (
+        BaseModifierType.instance_of_pydantic_model_detector
     )
     source_roots: tuple[str, ...] = Field(
         default=(".",),

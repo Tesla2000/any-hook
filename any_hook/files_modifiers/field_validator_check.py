@@ -19,6 +19,7 @@ from typing_extensions import TypeIs
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 if TYPE_CHECKING:
     from dataclasses import dataclass
@@ -161,7 +162,9 @@ class FieldValidatorCheck(Modifier):
             ...     return v.strip()
     """
 
-    type: Literal["field-validator-check"] = "field-validator-check"
+    type: Literal[BaseModifierType.field_validator_check] = (
+        BaseModifierType.field_validator_check
+    )
 
     def modify(self, data: Iterable[FileData]) -> bool:
         return any(list(map(self._check_file, data)))
