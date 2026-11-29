@@ -28,6 +28,8 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [local-imports](#local-imports)
   - [local-imports-to-top](#local-imports-to-top)
   - [model-validator-return-check](#model-validator-return-check)
+  - [multiple-public-classes-check](#multiple-public-classes-check)
+  - [absolute-private-import-check](#absolute-private-import-check)
   - [object-to-any](#object-to-any)
   - [open-to-path](#open-to-path)
   - [pydantic-config-to-model-config](#pydantic-config-to-model-config)
@@ -553,6 +555,61 @@ def check(self):
 **Configuration:**
 ```json
 {"type": "model-validator-return-check"}
+```
+
+### multiple-public-classes-check
+
+Detects files that define more than one public top-level class.
+
+**What it does:**
+- Counts classes defined directly at module level
+- A class is public if its name does not start with `_`, or if the sibling `__init__.py` exports it (via `from ... import` or `__all__`)
+- Reports a file when it has two or more public classes
+
+**Example:**
+```python
+# Flagged — two public classes
+class First: ...
+class Second: ...
+
+# OK — private helper not exported
+class Public: ...
+class _Helper: ...
+
+# Flagged — _Helper is exported from the package __init__.py
+class Public: ...
+class _Helper: ...
+```
+
+**Configuration:**
+```json
+{"type": "multiple-public-classes-check"}
+```
+
+### absolute-private-import-check
+
+Detects absolute imports that reach private elements through a private package.
+
+**What it does:**
+- Flags `from pkg._module import _name` where the module path ends in a private segment (`_module`) and an imported name is private (`_name`)
+- Only relative imports may import private elements; the message says so
+- Ignores dunder names, `import *`, bare `import` statements, and public names
+
+**Example:**
+```python
+# Flagged — absolute import of a private name from a private module
+from pkg._module import _name
+
+# OK — relative import
+from ._module import _name
+
+# OK — public name
+from pkg._module import Public
+```
+
+**Configuration:**
+```json
+{"type": "absolute-private-import-check"}
 ```
 
 ### raise-annotation-check
@@ -1096,11 +1153,11 @@ repos:
 
 ```bash
 # Run all tests
-python -m unittest discover -s any_hook -p "test_*.py"
+uv run pytest
 
 # Run specific modifier tests
-python -m unittest any_hook.files_modifiers.tests.test_object_to_any
-python -m unittest any_hook.files_modifiers.tests.test_local_imports
+uv run pytest tests/modifiers/test_multiple_public_classes_check.py
+uv run pytest tests/modifiers/test_model_validator_return_check.py
 ```
 
 ### Project Structure
