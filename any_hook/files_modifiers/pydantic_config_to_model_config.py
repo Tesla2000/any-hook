@@ -35,6 +35,7 @@ from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
 from any_hook.files_modifiers._import_adder import ModuleImportAdder
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 from any_hook.services import ClassHierarchyDetector
 
@@ -481,8 +482,8 @@ class PydanticConfigToModelConfig(
         left unchanged to avoid conflicts.
     """
 
-    type: Literal["pydantic-config-to-model-config"] = (
-        "pydantic-config-to-model-config"
+    type: Literal[BaseModifierType.pydantic_config_to_model_config] = (
+        BaseModifierType.pydantic_config_to_model_config
     )
     config_class_name: str = Field(
         default="Config",

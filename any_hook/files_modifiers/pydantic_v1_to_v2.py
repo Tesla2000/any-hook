@@ -19,6 +19,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -135,7 +136,9 @@ class PydanticV1ToV2(SeparateModifier[_PydanticV1ToV2Transformer]):
         migration from Pydantic v1 to v2.
     """
 
-    type: Literal["pydantic-v1-to-v2"] = "pydantic-v1-to-v2"
+    type: Literal[BaseModifierType.pydantic_v1_to_v2] = (
+        BaseModifierType.pydantic_v1_to_v2
+    )
 
     def create_transformer(
         self, ignore_pattern: re.Pattern[str]

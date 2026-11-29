@@ -19,6 +19,7 @@ from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
 from any_hook.files_modifiers._import_adder import ModuleImportAdder
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -116,7 +117,9 @@ class ObjectToAny(SeparateModifier[_ObjectToAnyTransformer]):
         in isinstance() calls, or as constructors remain unchanged.
     """
 
-    type: Literal["object-to-any"] = "object-to-any"
+    type: Literal[BaseModifierType.object_to_any] = (
+        BaseModifierType.object_to_any
+    )
     import_adder: ModuleImportAdder = Field(default_factory=ModuleImportAdder)
 
     def create_transformer(

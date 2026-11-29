@@ -1,23 +1,38 @@
 {
-  "name": "any-hook",
   "build": {
     "dockerfile": "Dockerfile",
     "context": ".."
   },
   "workspaceFolder": "/workspace",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "remoteUser": "dev",
   "mounts": [
     {
-      "source": "claude-config",
-      "target": "/root/.claude",
+      "source": "claude-config-${devcontainerId}",
+      "target": "/home/dev/.claude",
+      "type": "volume"
+    },
+    {
+      "source": "gh-config-${devcontainerId}",
+      "target": "/home/dev/.config/gh",
       "type": "volume"
     },
     {
       "source": "${localEnv:SSH_AUTH_SOCK}",
       "target": "/ssh-agent",
       "type": "bind"
-    }
+    },
+    {
+      "source": "/run/user/1000/pulse/native",
+      "target": "/run/user/1000/pulse/native",
+      "type": "bind"
+    },
+    "source=${localWorkspaceFolder}/pyproject.toml,target=/workspace/pyproject.toml,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.pre-commit-config.yaml,target=/workspace/.pre-commit-config.yaml,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.claude/settings.json,target=/workspace/.claude/settings.json,type=bind,readonly"
   ],
+  "initializeCommand": "touch .env",
+  "postStartCommand": "chown -R dev:dev /home/dev/.claude",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "customizations": {
     "vscode": {
@@ -29,11 +44,25 @@
     },
     "jetbrains": {
       "backend": "PyCharm",
-      "plugins": ["31507", "16313"]
+      "plugins": [
+        "31507",
+        "16313"
+      ]
     }
   },
   "containerEnv": {
     "IS_SANDBOX": "1",
-    "SSH_AUTH_SOCK": "/ssh-agent"
-  }
+    "CLAUDE_CONFIG_DIR": "/home/dev/.claude",
+    "SSH_AUTH_SOCK": "/ssh-agent",
+    "PULSE_SERVER": "unix:/run/user/1000/pulse/native"
+  },
+  "runArgs": [
+      "--env-file",
+      "${localWorkspaceFolder}/.env",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--security-opt",
+      "apparmor=unconfined",
+      "--cap-add=SYS_ADMIN"
+  ]
 }

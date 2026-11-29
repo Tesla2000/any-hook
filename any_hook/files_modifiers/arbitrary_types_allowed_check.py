@@ -15,6 +15,7 @@ from pydantic import ConfigDict
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 _ARBITRARY_TYPES_ALLOWED = "arbitrary_types_allowed"
 
@@ -111,8 +112,8 @@ class ArbitraryTypesAllowedCheck(Modifier):
         can catch them afterwards.
     """
 
-    type: Literal["arbitrary-types-allowed-check"] = (
-        "arbitrary-types-allowed-check"
+    type: Literal[BaseModifierType.arbitrary_types_allowed_check] = (
+        BaseModifierType.arbitrary_types_allowed_check
     )
 
     def modify(self, data: Iterable[FileData]) -> bool:
