@@ -27,6 +27,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [len-as-bool](#len-as-bool)
   - [local-imports](#local-imports)
   - [local-imports-to-top](#local-imports-to-top)
+  - [model-validator-return-check](#model-validator-return-check)
   - [object-to-any](#object-to-any)
   - [open-to-path](#open-to-path)
   - [pydantic-config-to-model-config](#pydantic-config-to-model-config)
@@ -517,6 +518,41 @@ def validate_name(cls, v):
 @classmethod
 def validate_all(cls, v):
     return cls._clean(v)
+```
+
+### model-validator-return-check
+
+Detects Pydantic `@model_validator` methods that never return a value.
+
+**What it does:**
+- Reports `@model_validator(...)` methods (also `@pydantic.model_validator(...)`) whose body has no `return <value>` statement
+- Also reports any bare `return` in such a method, even when other branches return a value
+- Returns inside nested functions or classes are not counted
+
+**Example:**
+```python
+# Flagged — implicitly returns None
+@model_validator(mode="after")
+def check(self):
+    if self.a > self.b:
+        raise ValueError("a > b")
+
+# OK
+@model_validator(mode="after")
+def check(self):
+    if self.a > self.b:
+        raise ValueError("a > b")
+    return self
+
+# Suppressed
+@model_validator(mode="after")  # ignore
+def check(self):
+    raise NotImplementedError
+```
+
+**Configuration:**
+```json
+{"type": "model-validator-return-check"}
 ```
 
 ### raise-annotation-check
