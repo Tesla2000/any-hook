@@ -24,6 +24,7 @@ from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
 from any_hook.files_modifiers._import_adder import ModuleImportAdder
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -212,7 +213,9 @@ class StrEnumInheritance(SeparateModifier[_StrEnumInheritanceTransformer]):
         the member name in lowercase (e.g., ACTIVE="active").
     """
 
-    type: Literal["str-enum-inheritance"] = "str-enum-inheritance"
+    type: Literal[BaseModifierType.str_enum_inheritance] = (
+        BaseModifierType.str_enum_inheritance
+    )
     convert_to_auto: bool = Field(
         default=True,
         description="Convert string enum values to auto() when the value matches the member name in lowercase.",

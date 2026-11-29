@@ -1,0 +1,25 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    image: projectblueprint-devcontainer
+    user: dev
+    volumes:
+      - ..:/workspace:cached
+      - claude-config:/home/dev/.claude
+      - gh-config:/home/dev/.config/gh
+      - ${SSH_AUTH_SOCK}:/ssh-agent
+      - ../pyproject.toml:/workspace/pyproject.toml:ro
+      - ../.pre-commit-config.yaml:/workspace/.pre-commit-config.yaml:ro
+      - ../.claude/settings.json:/workspace/.claude/settings.json:ro
+    environment:
+      - SSH_AUTH_SOCK=/ssh-agent
+    env_file:
+      - path: ../.env
+        required: false
+    command: sleep infinity
+
+volumes:
+  claude-config:
+  gh-config:

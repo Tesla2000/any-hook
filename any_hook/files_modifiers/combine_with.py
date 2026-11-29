@@ -13,6 +13,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -61,7 +62,9 @@ class CombineWith(SeparateModifier[_CombineWithTransformer]):
     or both async). Mixed sync/async nesting is left unchanged.
     """
 
-    type: Literal["combine-with"] = "combine-with"
+    type: Literal[BaseModifierType.combine_with] = (
+        BaseModifierType.combine_with
+    )
 
     def create_transformer(
         self, ignore_pattern: re.Pattern[str]

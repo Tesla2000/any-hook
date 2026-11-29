@@ -23,6 +23,7 @@ else:
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 def _dotted_name(node: "ImportAttribute | Name") -> str:
@@ -141,7 +142,9 @@ class _PrivateImportVisitor(CSTVisitor):
 class PrivateImportDetector(Modifier):
     """Detects imports of private elements from outside their directory."""
 
-    type: Literal["private-import-detector"] = "private-import-detector"
+    type: Literal[BaseModifierType.private_import_detector] = (
+        BaseModifierType.private_import_detector
+    )
     source_roots: tuple[str, ...] = Field(
         default=(".",),
         description="Source root directories used to derive package paths from file paths.",

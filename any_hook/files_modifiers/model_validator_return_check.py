@@ -18,6 +18,7 @@ from pydantic import model_validator
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 class _ReturnCollector(CSTVisitor):
@@ -117,8 +118,8 @@ class ModelValidatorReturnCheck(Modifier):
             ...     raise NotImplementedError
     """
 
-    type: Literal["model-validator-return-check"] = (
-        "model-validator-return-check"
+    type: Literal[BaseModifierType.model_validator_return_check] = (
+        BaseModifierType.model_validator_return_check
     )
 
     def modify(self, data: Iterable[FileData]) -> bool:

@@ -8,6 +8,7 @@ from pydantic import Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 class _CommentDetectorVisitor(CSTVisitor):
@@ -28,7 +29,9 @@ class _CommentDetectorVisitor(CSTVisitor):
 class CommentDetector(Modifier):
     """Detects comments matching forbidden regex patterns."""
 
-    type: Literal["comment-detector"] = "comment-detector"
+    type: Literal[BaseModifierType.comment_detector] = (
+        BaseModifierType.comment_detector
+    )
     patterns: tuple[str, ...] = Field(
         description="Regex patterns; any comment matching one is a violation.",
     )

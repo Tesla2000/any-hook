@@ -23,6 +23,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -231,7 +232,9 @@ class LocalImportsToTop(SeparateModifier[_LocalImportsToTopTransformer]):
             ...     return json.dumps({})
     """
 
-    type: Literal["local-imports-to-top"] = "local-imports-to-top"
+    type: Literal[BaseModifierType.local_imports_to_top] = (
+        BaseModifierType.local_imports_to_top
+    )
     include_src_imports: bool = Field(default=False)
 
     def create_transformer(

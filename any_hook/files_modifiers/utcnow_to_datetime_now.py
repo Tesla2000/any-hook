@@ -22,6 +22,7 @@ from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
 from any_hook.files_modifiers._import_adder import ModuleImportAdder
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -174,7 +175,9 @@ class UtcNowToDatetimeNow(SeparateModifier[_UtcNowTransformer]):
             >>> now = datetime.datetime.now(datetime.UTC)
     """
 
-    type: Literal["utcnow-to-datetime-now"] = "utcnow-to-datetime-now"
+    type: Literal[BaseModifierType.utcnow_to_datetime_now] = (
+        BaseModifierType.utcnow_to_datetime_now
+    )
     import_adder: ModuleImportAdder = Field(default_factory=ModuleImportAdder)
 
     def create_transformer(
