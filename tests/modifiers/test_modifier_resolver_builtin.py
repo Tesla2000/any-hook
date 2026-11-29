@@ -19,6 +19,7 @@ from any_hook.files_modifiers import (
     MarkAny,
     ModelValidatorReturnCheck,
     Modifier,
+    MultiplePublicClassesCheck,
     ObjectToAny,
     OpenToPath,
     PrivateImportDetector,
@@ -60,6 +61,10 @@ _BUILTIN_CASES: tuple[tuple[Mapping[str, object], type[Modifier]], ...] = (
     (
         {"type": BaseModifierType.model_validator_return_check},
         ModelValidatorReturnCheck,
+    ),
+    (
+        {"type": BaseModifierType.multiple_public_classes_check},
+        MultiplePublicClassesCheck,
     ),
     ({"type": BaseModifierType.utcnow_to_datetime_now}, UtcNowToDatetimeNow),
     ({"type": BaseModifierType.len_as_bool}, LenAsBool),

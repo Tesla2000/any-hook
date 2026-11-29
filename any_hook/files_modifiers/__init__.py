@@ -27,6 +27,9 @@ from any_hook.files_modifiers.mark_any import MarkAny
 from any_hook.files_modifiers.model_validator_return_check import (
     ModelValidatorReturnCheck,
 )
+from any_hook.files_modifiers.multiple_public_classes_check import (
+    MultiplePublicClassesCheck,
+)
 from any_hook.files_modifiers.object_to_any import ObjectToAny
 from any_hook.files_modifiers.open_to_path import OpenToPath
 from any_hook.files_modifiers.private_import_detector import (
@@ -63,6 +66,7 @@ __all__ = [
     "LeakyMappingTyping",
     "FieldValidatorCheck",
     "ModelValidatorReturnCheck",
+    "MultiplePublicClassesCheck",
     "UtcNowToDatetimeNow",
     "LenAsBool",
     "TypingToBuiltin",

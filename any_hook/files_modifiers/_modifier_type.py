@@ -13,6 +13,7 @@ class BaseModifierType(StrEnum):
     leaky_mapping_typing = "leaky-mapping-typing"
     field_validator_check = "field-validator-check"
     model_validator_return_check = "model-validator-return-check"
+    multiple_public_classes_check = "multiple-public-classes-check"
     utcnow_to_datetime_now = "utcnow-to-datetime-now"
     len_as_bool = "len-as-bool"
     typing_to_builtin = "typing-to-builtin"
