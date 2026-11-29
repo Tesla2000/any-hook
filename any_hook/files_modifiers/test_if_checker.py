@@ -18,6 +18,7 @@ from pydantic import Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 def _extract_decorator_name(node: BaseExpression) -> Optional[str]:
@@ -162,7 +163,9 @@ class TestIfChecker(Modifier):
             ...         assert True
     """
 
-    type: Literal["test-if-checker"] = "test-if-checker"
+    type: Literal[BaseModifierType.test_if_checker] = (
+        BaseModifierType.test_if_checker
+    )
     test_function_pattern: str = Field(
         default="^test_",
         description="Regex pattern to identify test functions",

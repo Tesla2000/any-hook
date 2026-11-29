@@ -13,6 +13,7 @@ from libcst.metadata import MetadataWrapper, PositionProvider
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 class _MarkAnyVisitor(CSTVisitor):
@@ -90,7 +91,7 @@ class MarkAny(Modifier):
         using inline comments.
     """
 
-    type: Literal["mark-any"] = "mark-any"
+    type: Literal[BaseModifierType.mark_any] = BaseModifierType.mark_any
 
     def modify(self, data: Iterable[FileData]) -> bool:
         return any(list(map(self._check_file, data)))

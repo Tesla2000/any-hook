@@ -16,6 +16,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -94,7 +95,7 @@ class _LenAsBoolTransformer(IgnoreAwareTransformer):
 
 
 class LenAsBool(SeparateModifier[_LenAsBoolTransformer]):
-    type: Literal["len-as-bool"] = "len-as-bool"
+    type: Literal[BaseModifierType.len_as_bool] = BaseModifierType.len_as_bool
 
     def create_transformer(
         self, ignore_pattern: re.Pattern[str]

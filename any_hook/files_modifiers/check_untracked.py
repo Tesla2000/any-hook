@@ -6,6 +6,7 @@ from pydantic import Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 class CheckUntracked(Modifier):
@@ -25,7 +26,9 @@ class CheckUntracked(Modifier):
         subprocess. Does not stage any files.
     """
 
-    type: Literal["check-untracked"] = "check-untracked"
+    type: Literal[BaseModifierType.check_untracked] = (
+        BaseModifierType.check_untracked
+    )
     directories: tuple[str, ...] = Field(
         min_length=1,
         description="Directories (relative to repo root) to check for untracked files.",

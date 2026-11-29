@@ -8,6 +8,7 @@ from pydantic import Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 
 class _ForbiddenFunctionsVisitor(CSTVisitor):
@@ -90,7 +91,9 @@ class ForbiddenFunctions(Modifier):
         Use excluded_paths or included_paths (inherited from Modifier) to filter files.
     """
 
-    type: Literal["forbidden-functions"] = "forbidden-functions"
+    type: Literal[BaseModifierType.forbidden_functions] = (
+        BaseModifierType.forbidden_functions
+    )
     forbidden_functions: tuple[str, ...] = Field(
         description="Tuple of function names that should not be called in the codebase.",
     )

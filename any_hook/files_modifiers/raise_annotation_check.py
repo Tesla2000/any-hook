@@ -20,6 +20,7 @@ from pydantic import Field
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.services import (
     ExceptionAnnotationResolver,
     ImportPathTracker,
@@ -200,7 +201,9 @@ class RaiseAnnotationCheck(Modifier):
         violation rather than silently skipped.
     """
 
-    type: Literal["raise-annotation-check"] = "raise-annotation-check"
+    type: Literal[BaseModifierType.raise_annotation_check] = (
+        BaseModifierType.raise_annotation_check
+    )
     source_roots: tuple[str, ...] = Field(
         default=(".",),
         description="Root directories used to resolve local module imports.",

@@ -12,6 +12,7 @@ from any_hook._file_data import FileData
 from any_hook.files_modifiers._ignore_aware_transformer import (
     IgnoreAwareTransformer,
 )
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 from any_hook.files_modifiers.separate_modifier import SeparateModifier
 
 
@@ -46,7 +47,9 @@ class RemoveFPrefix(SeparateModifier[_RemoveFPrefixTransformer]):
             >>> x = "hello world"
     """
 
-    type: Literal["remove-f-prefix"] = "remove-f-prefix"
+    type: Literal[BaseModifierType.remove_f_prefix] = (
+        BaseModifierType.remove_f_prefix
+    )
 
     def create_transformer(
         self, ignore_pattern: re.Pattern[str]

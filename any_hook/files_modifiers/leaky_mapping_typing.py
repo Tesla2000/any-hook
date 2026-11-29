@@ -23,6 +23,7 @@ from libcst.metadata import MetadataWrapper, PositionProvider
 
 from any_hook._file_data import FileData
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_type import BaseModifierType
 
 _STATIC_LEAKY_VALUES: frozenset[str] = frozenset({"object", "Any"})
 _STATIC_MAPPING_NAMES: frozenset[str] = frozenset(
@@ -191,7 +192,9 @@ class LeakyMappingTyping(Modifier):
         so inline usage outside function signatures is not flagged.
     """
 
-    type: Literal["leaky-mapping-typing"] = "leaky-mapping-typing"
+    type: Literal[BaseModifierType.leaky_mapping_typing] = (
+        BaseModifierType.leaky_mapping_typing
+    )
 
     def modify(self, data: Iterable[FileData]) -> bool:
         return any(list(map(self._check_file, data)))

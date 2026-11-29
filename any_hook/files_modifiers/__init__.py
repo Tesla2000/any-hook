@@ -1,9 +1,11 @@
-import logging
-from typing import TYPE_CHECKING, Annotated, Union
+from typing import Annotated
 
-from pydantic import Field
+from pydantic import BeforeValidator, InstanceOf
 
 from any_hook.files_modifiers._base import Modifier
+from any_hook.files_modifiers._modifier_resolver import (
+    default_modifier_resolver,
+)
 from any_hook.files_modifiers.agito import Agito
 from any_hook.files_modifiers.any_to_object import AnyToObject
 from any_hook.files_modifiers.arbitrary_types_allowed_check import (
@@ -46,36 +48,6 @@ from any_hook.files_modifiers.test_if_checker import TestIfChecker
 from any_hook.files_modifiers.typing_to_builtin import TypingToBuiltin
 from any_hook.files_modifiers.utcnow_to_datetime_now import UtcNowToDatetimeNow
 
-_logger = logging.getLogger(__name__)
-_modifier_types: list[type] = [
-    AnyToObject,
-    ObjectToAny,
-    PydanticConfigToModelConfig,
-    PydanticV1ToV2,
-    StrEnumInheritance,
-    LocalImports,
-    LocalImportsToTop,
-    ForbiddenFunctions,
-    LeakyMappingTyping,
-    FieldValidatorCheck,
-    ModelValidatorReturnCheck,
-    UtcNowToDatetimeNow,
-    LenAsBool,
-    TypingToBuiltin,
-    ReturnTupleParensDrop,
-    RemoveFPrefix,
-    OpenToPath,
-    CheckUntracked,
-    TestIfChecker,
-    Agito,
-    CombineWith,
-    CommentDetector,
-    PrivateImportDetector,
-    ArbitraryTypesAllowedCheck,
-    InstanceOfPydanticModelDetector,
-    MarkAny,
-    RaiseAnnotationCheck,
-]
 __all__ = [
     "Modifier",
     "Agito",
@@ -107,66 +79,9 @@ __all__ = [
     "RaiseAnnotationCheck",
     "AnyModifier",
 ]
-try:
-    from any_hook.files_modifiers.workflow_env_to_example import (
-        WorkflowEnvToExample,
-    )
+AnyModifier = Annotated[
+    InstanceOf[Modifier],
+    BeforeValidator(default_modifier_resolver.resolve),
+]
 
-    _modifier_types.append(WorkflowEnvToExample)
-    __all__.append("WorkflowEnvToExample")
-except ImportError as e:
-    _logger.warning(
-        "Package necessary to use workflow-env-to-example is not installed, "
-        f"workflow-env-to-example is disabled.\n{e}"
-    )
-try:
-    from any_hook.files_modifiers.generate_stubs import GenerateStubs
-
-    _modifier_types.append(GenerateStubs)
-    __all__.append("GenerateStubs")
-except ImportError as e:
-    _logger.warning(
-        "Package necessary to use generate-stubs is not installed, "
-        f"generate-stubs is disabled.\n{e}"
-    )
-if TYPE_CHECKING:
-    AnyModifier = Annotated[
-        Union[
-            AnyToObject,
-            ObjectToAny,
-            PydanticConfigToModelConfig,
-            PydanticV1ToV2,
-            StrEnumInheritance,
-            LocalImports,
-            LocalImportsToTop,
-            ForbiddenFunctions,
-            LeakyMappingTyping,
-            FieldValidatorCheck,
-            ModelValidatorReturnCheck,
-            UtcNowToDatetimeNow,
-            LenAsBool,
-            TypingToBuiltin,
-            ReturnTupleParensDrop,
-            RemoveFPrefix,
-            OpenToPath,
-            CheckUntracked,
-            TestIfChecker,
-            Agito,
-            CombineWith,
-            CommentDetector,
-            PrivateImportDetector,
-            ArbitraryTypesAllowedCheck,
-            InstanceOfPydanticModelDetector,
-            MarkAny,
-            RaiseAnnotationCheck,
-            WorkflowEnvToExample,
-            GenerateStubs,
-        ],
-        Field(discriminator="type"),
-    ]
-else:
-    AnyModifier = Annotated[
-        Union.__getitem__(tuple(_modifier_types)),
-        Field(discriminator="type"),
-    ]
 Agito.model_rebuild(_types_namespace={"AnyModifier": AnyModifier})
