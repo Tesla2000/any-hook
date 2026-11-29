@@ -3,6 +3,7 @@ from collections.abc import Mapping
 import pytest
 
 from any_hook.files_modifiers import (
+    AbsolutePrivateImportCheck,
     Agito,
     AnyToObject,
     ArbitraryTypesAllowedCheck,
@@ -65,6 +66,10 @@ _BUILTIN_CASES: tuple[tuple[Mapping[str, object], type[Modifier]], ...] = (
     (
         {"type": BaseModifierType.multiple_public_classes_check},
         MultiplePublicClassesCheck,
+    ),
+    (
+        {"type": BaseModifierType.absolute_private_import_check},
+        AbsolutePrivateImportCheck,
     ),
     ({"type": BaseModifierType.utcnow_to_datetime_now}, UtcNowToDatetimeNow),
     ({"type": BaseModifierType.len_as_bool}, LenAsBool),

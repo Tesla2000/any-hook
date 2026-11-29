@@ -29,6 +29,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [local-imports-to-top](#local-imports-to-top)
   - [model-validator-return-check](#model-validator-return-check)
   - [multiple-public-classes-check](#multiple-public-classes-check)
+  - [absolute-private-import-check](#absolute-private-import-check)
   - [object-to-any](#object-to-any)
   - [open-to-path](#open-to-path)
   - [pydantic-config-to-model-config](#pydantic-config-to-model-config)
@@ -583,6 +584,32 @@ class _Helper: ...
 **Configuration:**
 ```json
 {"type": "multiple-public-classes-check"}
+```
+
+### absolute-private-import-check
+
+Detects absolute imports that reach private elements through a private package.
+
+**What it does:**
+- Flags `from pkg._module import _name` where the module path ends in a private segment (`_module`) and an imported name is private (`_name`)
+- Only relative imports may import private elements; the message says so
+- Ignores dunder names, `import *`, bare `import` statements, and public names
+
+**Example:**
+```python
+# Flagged — absolute import of a private name from a private module
+from pkg._module import _name
+
+# OK — relative import
+from ._module import _name
+
+# OK — public name
+from pkg._module import Public
+```
+
+**Configuration:**
+```json
+{"type": "absolute-private-import-check"}
 ```
 
 ### raise-annotation-check

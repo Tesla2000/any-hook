@@ -13,6 +13,9 @@ from any_hook.files_modifiers._modifier_type import (
     WorkflowEnvToExampleModifierType,
 )
 from any_hook.files_modifiers._protocol import ModifierTypeResolverProtocol
+from any_hook.files_modifiers.absolute_private_import_check import (
+    AbsolutePrivateImportCheck,
+)
 from any_hook.files_modifiers.agito import Agito
 from any_hook.files_modifiers.any_to_object import AnyToObject
 from any_hook.files_modifiers.arbitrary_types_allowed_check import (
@@ -103,6 +106,8 @@ class BuiltinModifierResolver[T]:
                 return ModelValidatorReturnCheck.model_validate(value)
             case BaseModifierType.multiple_public_classes_check:
                 return MultiplePublicClassesCheck.model_validate(value)
+            case BaseModifierType.absolute_private_import_check:
+                return AbsolutePrivateImportCheck.model_validate(value)
             case BaseModifierType.utcnow_to_datetime_now:
                 return UtcNowToDatetimeNow.model_validate(value)
             case BaseModifierType.len_as_bool:
