@@ -1,0 +1,24 @@
+[submodule ".claude/shared/hooks"]
+	path = .claude/shared/hooks
+	url = git@github.com:Tesla2000/agentic-hooks.git
+	branch = main
+[submodule ".claude/shared/skills"]
+	path = .claude/shared/skills
+	url = git@github.com:Tesla2000/agentic-skills.git
+	branch = main
+[submodule ".claude/shared/agents"]
+	path = .claude/shared/agents
+	url = git@github.com:Tesla2000/agentic-agents.git
+	branch = main
+[submodule ".claude/shared/commands"]
+	path = .claude/shared/commands
+	url = git@github.com:Tesla2000/agentic-commands.git
+	branch = main
+[submodule ".claude/rules/shared"]
+	path = .claude/rules/shared
+	url = git@github.com:Tesla2000/agentic-rules.git
+	branch = main
+[submodule ".devcontainer"]
+	path = .devcontainer
+	url = git@github.com:Tesla2000/devcontainer.git
+	branch = rust
