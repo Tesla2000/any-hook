@@ -42,7 +42,7 @@ class _AbsolutePrivateImportVisitor(CSTVisitor):
 
     @staticmethod
     def _is_absolute_private_import(node: ImportFrom) -> bool:
-        if node.relative or node.module is None:
+        if node.module is None:
             return False
         if isinstance(node.names, ImportStar):
             return False
@@ -54,16 +54,17 @@ class _AbsolutePrivateImportVisitor(CSTVisitor):
 class AbsolutePrivateImportCheck(Modifier):
     """Detects absolute imports of private elements from a private package.
 
-    Flags ``from pkg._private import _name``: the module path ends in a
-    private segment and the imported name is private. Only relative imports
-    may reach private elements this way.
+    Flags ``from pkg._private import _name`` and ``from ._private import _name``
+    alike: the module path ends in a private segment and the imported name is
+    private, whatever the import path type.
 
     Examples:
         Violation:
             >>> from pkg._private import _name
+            >>> from ._private import _name
 
         No violation:
-            >>> from ._private import _name
+            >>> from . import _name
             >>> from pkg._private import Public
             >>> from pkg.public import _name
     """
@@ -88,7 +89,7 @@ class AbsolutePrivateImportCheck(Modifier):
         for node, line_num in violations:
             statement = file_data.module.code_for_node(node).strip()
             self._output(
-                f"{file_data.path}:{line_num}: Only relative imports can "
-                f"import private elements: {statement}"
+                f"{file_data.path}:{line_num}: Private element imported "
+                f"from private module: {statement}"
             )
         return bool(violations)
