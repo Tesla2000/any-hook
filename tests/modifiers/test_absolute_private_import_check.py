@@ -10,7 +10,7 @@ from any_hook.files_modifiers.absolute_private_import_check import (
 from tests.modifiers._base import RecordingOutput
 
 _MESSAGE = (
-    "test.py:{line}: Only relative imports can import private elements: {code}"
+    "test.py:{line}: Private element imported from private module: {code}"
 )
 
 
@@ -25,11 +25,19 @@ class TestAbsolutePrivateImportCheck:
             _MESSAGE.format(line=1, code="from pkg._mod import _name")
         ]
 
-    def test_relative_import_of_private_name_from_private_module_no_violation(
+    def test_relative_import_of_private_name_from_private_module_is_violation(
         self,
     ):
         code = dedent("""
             from ._mod import _name
+        """).lstrip()
+        assert self._check(code) == [
+            _MESSAGE.format(line=1, code="from ._mod import _name")
+        ]
+
+    def test_relative_import_from_package_of_private_name_no_violation(self):
+        code = dedent("""
+            from . import _name
         """).lstrip()
         assert self._check(code) == []
 
