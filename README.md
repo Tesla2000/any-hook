@@ -588,20 +588,22 @@ class _Helper: ...
 
 ### absolute-private-import-check
 
-Detects absolute imports that reach private elements through a private package.
+Detects imports of private elements from a private module, whether the import is absolute or relative.
 
 **What it does:**
-- Flags `from pkg._module import _name` where the module path ends in a private segment (`_module`) and an imported name is private (`_name`)
-- Only relative imports may import private elements; the message says so
-- Ignores dunder names, `import *`, bare `import` statements, and public names
+- Flags `from pkg._module import _name` and `from ._module import _name` where the module path ends in a private segment (`_module`) and an imported name is private (`_name`)
+- Ignores dunder names, `import *`, bare `import` statements, `from . import _name`, and public names
 
 **Example:**
 ```python
 # Flagged — absolute import of a private name from a private module
 from pkg._module import _name
 
-# OK — relative import
+# Flagged — relative import of a private name from a private module
 from ._module import _name
+
+# OK — private name imported from the package, not a private module
+from . import _name
 
 # OK — public name
 from pkg._module import Public
