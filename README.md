@@ -76,7 +76,7 @@ For the generate-stubs modifier, install with the optional dependency:
 pip install any-hook[generate-stubs]
 ```
 
-Detectors run as a native binary written in Rust, so installing from source (which pre-commit does) needs Rust 1.98 or newer. `any-hook --list-detectors` prints their names.
+Detectors run as a native binary written in Rust, so installing from source (which pre-commit does) needs Rust 1.90 or newer. `any-hook --list-detectors` prints their names.
 
 ## Checking files as they are edited
 
@@ -641,7 +641,7 @@ Detects undocumented and unhandled exceptions.
 
 **Options:**
 - `source_roots` (default `(".",)`) — root directories used to resolve local module imports
-- `extra_sys_path` (default `()`) — additional import search paths (e.g. a target project's virtualenv site-packages)
+- `extra_sys_path` (default `()`) — additional import search paths (e.g. a target project's virtualenv site-packages). The native binary can't see a Python environment, so installed packages are only found through `source_roots`, `extra_sys_path` and the `PYTHONPATH` entries
 
 **Example:**
 ```python
@@ -1000,13 +1000,13 @@ Detects unneeded `InstanceOf[Model]` usages where `Model` is already a Pydantic 
 
 **What it does:**
 - Flags `InstanceOf[Model]`, aliased imports (`from pydantic import InstanceOf as IO`), and attribute access (`pydantic.InstanceOf[Model]`) when `Model` is a `BaseModel` subclass
-- Resolves `Model` across files: classes defined in the same file, imported from other project files, or imported from installed packages (following the import chain, including re-exports of `pydantic.BaseModel` itself)
+- Resolves `Model` across files: classes defined in the same file, imported from other project files, or imported from installed packages found through `extra_sys_path` or `PYTHONPATH` (following the import chain; reaching `BaseModel` itself ends the search, so re-exports of `pydantic.BaseModel` need no files)
 - Skips silently when `Model` cannot be resolved (e.g. genuinely external, non-Pydantic types) or is not a `BaseModel` subclass
 - Allows usages suppressed with `# ignore`
 
 **Configuration:**
 - `source_roots`: tuple of source root directories used to resolve imported modules to files (default: `(".",)`)
-- `extra_sys_path`: tuple of additional directories searched when resolving imports of installed packages, e.g. the linted project's `.venv/lib/python3.12/site-packages` — needed when running as an isolated pre-commit hook, since the hook's own environment won't otherwise see the project's dependencies (default: `()`)
+- `extra_sys_path`: tuple of additional directories searched when resolving imports of installed packages, e.g. the linted project's `.venv/lib/python3.12/site-packages` — needed because the native binary can't see a Python environment (default: `()`; the `PYTHONPATH` entries are searched as well)
 
 **Example:**
 ```json
@@ -1170,6 +1170,10 @@ repos:
 # Run all tests
 uv run pytest
 
+# Lint and test the native detectors
+cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path rust/Cargo.toml
+
 # Run specific modifier tests
 uv run pytest tests/modifiers/test_multiple_public_classes_check.py
 uv run pytest tests/modifiers/test_model_validator_return_check.py
@@ -1188,7 +1192,10 @@ any-hook/
 │       ├── local_imports.py
 │       ├── pydantic_v1_to_v2.py
 │       ├── workflow_env_to_example.py
+│       ├── native_detector.py  # Runs a detector of the native binary
 │       └── tests/
+├── rust/                    # Native detectors (any-hook-detectors)
+│   └── src/detectors/       # One file per detector
 ├── pyproject.toml
 └── README.md
 ```
@@ -1201,6 +1208,8 @@ Contributions are welcome! To add a new modifier:
 2. Implement the `Modifier` base class
 3. Add tests in `any_hook/files_modifiers/tests/`
 4. Register the modifier in `any_hook/files_modifiers/__init__.py`
+
+To add a new detector, implement it in `rust/src/detectors/`, register it in `rust/src/detectors/mod.rs` and add its name to `NativeDetectorType` (a test keeps the enum in sync with `any-hook --list-detectors`).
 
 ## License
 

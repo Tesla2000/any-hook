@@ -11,7 +11,11 @@ from any_hook.files_modifiers._modifier_type import (
     BaseModifierType,
     DefaultModifierType,
     GenerateStubsModifierType,
+    NativeDetectorType,
     WorkflowEnvToExampleModifierType,
+)
+from any_hook.files_modifiers._native_detector_resolver import (
+    NativeDetectorResolver,
 )
 from any_hook.files_modifiers._optional_modifier_resolver import (
     OptionalModifierResolver,
@@ -21,9 +25,17 @@ from any_hook.files_modifiers._protocol import ModifierTypeResolverProtocol
 _logger = logging.getLogger(__name__)
 
 
-default_type_resolver: ModifierTypeResolverProtocol[DefaultModifierType] = (
-    BuiltinModifierResolver[
-        WorkflowEnvToExampleModifierType | GenerateStubsModifierType
+default_type_resolver: ModifierTypeResolverProtocol[
+    DefaultModifierType
+] = NativeDetectorResolver[
+    BaseModifierType
+    | WorkflowEnvToExampleModifierType
+    | GenerateStubsModifierType
+](
+    previous=BuiltinModifierResolver[
+        NativeDetectorType
+        | WorkflowEnvToExampleModifierType
+        | GenerateStubsModifierType
     ]()
 )
 try:
@@ -63,7 +75,7 @@ else:
                     return self.previous.resolve_type(previous_type, value)
 
     default_type_resolver = WorkflowEnvToExampleResolver[
-        BaseModifierType | GenerateStubsModifierType
+        BaseModifierType | NativeDetectorType | GenerateStubsModifierType
     ](previous=default_type_resolver)
 try:
     from any_hook.files_modifiers.generate_stubs import GenerateStubs
@@ -98,7 +110,9 @@ else:
                     return self.previous.resolve_type(previous_type, value)
 
     default_type_resolver = GenerateStubsResolver[
-        BaseModifierType | WorkflowEnvToExampleModifierType
+        BaseModifierType
+        | NativeDetectorType
+        | WorkflowEnvToExampleModifierType
     ](previous=default_type_resolver)
 
 
