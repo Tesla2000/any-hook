@@ -6,12 +6,6 @@ Type: ``forbidden-functions``
 Detects and reports calls to forbidden function names. Useful for enforcing code standards,
 preventing deprecated API usage, or blocking unsafe operations.
 
-.. autoclass:: any_hook.files_modifiers.forbidden_functions.ForbiddenFunctions
-   :members:
-   :undoc-members:
-   :show-inheritance:
-   :inherited-members:
-
 Configuration Parameters
 ------------------------
 
@@ -48,22 +42,10 @@ With custom ignore pattern:
              - '--forbidden-functions=print,eval'
              - '--ignore-pattern=#\\s*noqa'
 
-Or programmatically:
-
-.. code-block:: python
-
-   from any_hook.files_modifiers.forbidden_functions import ForbiddenFunctions
-
-   modifier = ForbiddenFunctions(
-       forbidden_functions=("print", "eval", "exec"),
-       ignore_pattern=r"#\s*allow"
-   )
-   # Use modifier.modify(file_data_list)
-
 Suppressing Warnings
 --------------------
 
-Add a comment matching the ignore pattern on the same line as the function call:
+Add a comment matching the ignore pattern on any line of the function call:
 
 .. code-block:: python
 

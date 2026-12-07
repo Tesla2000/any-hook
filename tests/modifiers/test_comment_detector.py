@@ -1,4 +1,5 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
@@ -7,8 +8,10 @@ from textwrap import dedent
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.comment_detector import CommentDetector
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli import CliDetector
+
+CommentDetector = partial(CliDetector, type="comment-detector")
 
 
 class TestCommentDetector(TransformerTestCase):
@@ -97,7 +100,7 @@ class TestCommentDetector(TransformerTestCase):
         return CommentDetector(patterns=(r"TODO",)).modify([file_data])
 
     def _check_code_with_modifier(
-        self, code: str, modifier: CommentDetector
+        self, code: str, modifier: CliDetector
     ) -> bool:
         file_data = FileData(
             path=Path("test.py"), content=code, module=parse_module(code)

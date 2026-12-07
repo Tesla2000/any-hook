@@ -58,9 +58,8 @@ class Agito(Modifier):
 
     Transformer-based modifiers (subclasses of SeparateModifier) are merged
     into a single _AgitoTransformer whose on_visit and on_leave delegate to
-    each sub-transformer in order, composing their changes. Checker-type
-    modifiers (ForbiddenFunctions, FieldValidatorCheck, LocalImports) run
-    independently after the combined transform since they only read the tree.
+    each sub-transformer in order, composing their changes. Other modifiers
+    (like GenerateStubs) run independently of the combined transform.
 
     WorkflowEnvToExample is the Mahoraga of this system — too powerful and
     autonomous to be absorbed — and should be kept outside Agito.

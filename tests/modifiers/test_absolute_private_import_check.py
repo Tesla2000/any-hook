@@ -1,13 +1,16 @@
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.absolute_private_import_check import (
-    AbsolutePrivateImportCheck,
-)
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli import CliDetector
+
+AbsolutePrivateImportCheck = partial(
+    CliDetector, type="absolute-private-import-check"
+)
 
 _MESSAGE = (
     "test.py:{line}: Private element imported from private module: {code}"

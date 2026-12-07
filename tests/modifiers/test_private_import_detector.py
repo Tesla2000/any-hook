@@ -1,4 +1,5 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
@@ -7,10 +8,10 @@ from textwrap import dedent
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.private_import_detector import (
-    PrivateImportDetector,
-)
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli import CliDetector
+
+PrivateImportDetector = partial(CliDetector, type="private-import-detector")
 
 
 class TestPrivateImportDetector(TransformerTestCase):
@@ -255,7 +256,7 @@ class TestPrivateImportDetector(TransformerTestCase):
     def _check_code_with_modifier(
         self,
         code: str,
-        modifier: PrivateImportDetector,
+        modifier: CliDetector,
         path: Path = Path("test.py"),
     ) -> bool:
         file_data = FileData(

@@ -1,13 +1,16 @@
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.multiple_public_classes_check import (
-    MultiplePublicClassesCheck,
-)
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli import CliDetector
+
+MultiplePublicClassesCheck = partial(
+    CliDetector, type="multiple-public-classes-check"
+)
 
 
 class TestMultiplePublicClassesCheck:

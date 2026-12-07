@@ -1,4 +1,5 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
@@ -7,10 +8,10 @@ from textwrap import dedent
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.raise_annotation_check import (
-    RaiseAnnotationCheck,
-)
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli import CliDetector
+
+RaiseAnnotationCheck = partial(CliDetector, type="raise-annotation-check")
 
 
 class TestRaiseAnnotationCheck:
@@ -282,6 +283,24 @@ class TestRaiseAnnotationCheck:
                 module=parse_module(caller_code),
             )
             assert RaiseAnnotationCheck().modify([file_data])
+
+    def test_import_cycle_without_definition_is_not_reported(self):
+        caller_code = dedent("""
+            from .a import foo
+
+            def load() -> str:
+                return foo()
+        """).lstrip()
+        with TemporaryDirectory() as tmpdir:
+            tmp_path = PathlibPath(tmpdir)
+            (tmp_path / "a.py").write_text("from .b import foo\n")
+            (tmp_path / "b.py").write_text("from .a import foo\n")
+            file_data = FileData(
+                path=tmp_path / "caller.py",
+                content=caller_code,
+                module=parse_module(caller_code),
+            )
+            assert not RaiseAnnotationCheck().modify([file_data])
 
     def test_output_includes_line_number_and_exception_name(self):
         code = dedent("""

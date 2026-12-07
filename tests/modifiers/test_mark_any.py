@@ -1,4 +1,5 @@
 import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
@@ -6,8 +7,10 @@ from textwrap import dedent
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.mark_any import MarkAny
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli import CliDetector
+
+MarkAny = partial(CliDetector, type="mark-any")
 
 
 class TestMarkAny:
@@ -132,7 +135,9 @@ class TestMarkAny:
         )
         return MarkAny().modify([file_data])
 
-    def _check_code_with_modifier(self, code: str, modifier: MarkAny) -> bool:
+    def _check_code_with_modifier(
+        self, code: str, modifier: CliDetector
+    ) -> bool:
         file_data = FileData(
             path=Path("test.py"), content=code, module=parse_module(code)
         )

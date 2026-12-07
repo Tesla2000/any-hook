@@ -1,19 +1,17 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import Attribute, ImportAlias, ImportFrom
-from libcst import Name as CSTName
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.leaky_mapping_typing import (
-    LeakyMappingTyping,
-    _LeakyMappingTypingVisitor,
-)
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli import CliDetector
+
+LeakyMappingTyping = partial(CliDetector, type="leaky-mapping-typing")
 
 
 class TestLeakyMappingTyping(TransformerTestCase):
@@ -352,23 +350,3 @@ class TestLeakyMappingTyping(TransformerTestCase):
             def f(x: dict[str, int | str]) -> None: ...
         """).lstrip()
         assert not self._check_code(code)
-
-    def test_import_alias_attribute_name_skipped(self):
-        synthetic = ImportFrom(
-            module=CSTName("typing"),
-            names=[
-                ImportAlias(
-                    name=Attribute(
-                        value=CSTName("typing"),
-                        attr=CSTName("Any"),
-                    ),
-                )
-            ],
-        )
-        code = ""
-        module = parse_module(code)
-        visitor = _LeakyMappingTypingVisitor(
-            code, module, re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
-        visitor.visit_ImportFrom(synthetic)
-        assert not visitor.violations

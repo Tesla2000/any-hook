@@ -76,6 +76,19 @@ For the generate-stubs modifier, install with the optional dependency:
 pip install any-hook[generate-stubs]
 ```
 
+Detectors run as a native binary written in Rust, so installing from source (which pre-commit does) needs Rust 1.98 or newer. `any-hook --list-detectors` prints their names.
+
+## Checking files as they are edited
+
+`any-hook --post-edit` reads a Claude Code `PostToolUse` payload from stdin and checks the edited file with the detectors configured for the `any-hook` hook in `.pre-commit-config.yaml`. It never modifies files, and exits with status 2 and the violations on stderr when there are any.
+
+```json
+{
+  "matcher": "Edit|Write|MultiEdit",
+  "hooks": [{"type": "command", "command": "uv run --no-sync any-hook --post-edit"}]
+}
+```
+
 ## Available Modifiers
 
 All modifiers share the following common options:
@@ -85,7 +98,7 @@ All modifiers share the following common options:
 | `excluded_paths` | `[]` | Glob patterns for paths to skip (e.g. `"tests/*"`, `"*/migrations/*"`). Cannot be combined with `included_paths`. |
 | `included_paths` | `[]` | Glob patterns for paths to include. When set, only matching files are processed. Cannot be combined with `excluded_paths`. |
 | `excluded_lines` | `[]` | `"path_glob:line"` or `"path_glob:start-end"` entries for specific lines/ranges to exclude from checking (e.g. `"src/legacy.py:10-15"`), without needing an inline comment. |
-| `ignore_pattern` | `#\s*ignore` | Regex matched against inline comments to suppress a violation on that line. |
+| `ignore_pattern` | `#\s*ignore` | Regex matched against inline comments to suppress a violation. Detectors apply it to the lines of the reported code only. |
 
 **Example:**
 ```json

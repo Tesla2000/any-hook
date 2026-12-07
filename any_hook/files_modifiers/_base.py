@@ -47,9 +47,10 @@ class Modifier(BaseModel, ABC):
             >>> modifier = MyModifier(excluded_lines=("src/legacy.py:10-15",))
 
     Note:
-        Modifiers can either transform files (like ObjectToAny) or detect
-        violations (like LocalImports). The return value indicates whether
-        any files were modified or violations were found.
+        Modifiers either transform files (like ObjectToAny) or generate them
+        (like GenerateStubs); detectors that only report violations are part
+        of the native binary. The return value indicates whether any files
+        were modified.
         Use excluded_paths or included_paths (but not both) to filter files.
         Use excluded_lines to exclude specific lines or line ranges.
     """

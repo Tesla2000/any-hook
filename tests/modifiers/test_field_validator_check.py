@@ -1,12 +1,15 @@
 import re
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.field_validator_check import FieldValidatorCheck
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli import CliDetector
+
+FieldValidatorCheck = partial(CliDetector, type="field-validator-check")
 
 
 class TestFieldValidatorCheck(TransformerTestCase):

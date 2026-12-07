@@ -1,14 +1,17 @@
 import re
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.instance_of_pydantic_model_detector import (
-    InstanceOfPydanticModelDetector,
-)
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli import CliDetector
+
+InstanceOfPydanticModelDetector = partial(
+    CliDetector, type="instance-of-pydantic-model-detector"
+)
 
 
 class TestInstanceOfPydanticModelDetector:

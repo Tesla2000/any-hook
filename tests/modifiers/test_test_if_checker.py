@@ -1,3 +1,4 @@
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
@@ -5,7 +6,9 @@ from textwrap import dedent
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.test_if_checker import TestIfChecker
+from tests.modifiers._cli import CliDetector
+
+TestIfChecker = partial(CliDetector, type="test-if-checker")
 
 
 class TestTestIfChecker:

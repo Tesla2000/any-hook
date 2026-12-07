@@ -1,101 +1,62 @@
-from unittest.mock import MagicMock, patch
+import subprocess
+from functools import partial
+from pathlib import Path
 
 import pytest
 
-from any_hook import FileData
-from any_hook.files_modifiers.check_untracked import CheckUntracked
+from any_hook.files_modifiers.output import RecordingOutput
+from tests.modifiers._cli import CliDetector
 
-_MODULE = f"{CheckUntracked.__module__}.subprocess.run"
-_GIT_ROOT = f"{CheckUntracked.__module__}.{CheckUntracked.__name__}._git_root"
-
-
-@pytest.fixture
-def mock_git_root():
-    with patch(_GIT_ROOT, return_value="/repo"):
-        yield
+CheckUntracked = partial(CliDetector, type="check-untracked")
 
 
 @pytest.fixture
-def mock_subprocess():
-    with patch(_MODULE) as mock_run:
-        yield mock_run
+def repository(tmp_path: Path) -> Path:
+    subprocess.run(("git", "init", "-q"), cwd=tmp_path, check=True)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "docs").mkdir()
+    return tmp_path
 
 
 class TestCheckUntracked:
-    def test_returns_true_when_untracked_files_exist(
-        self, mock_git_root, mock_subprocess
-    ):
-        modifier = CheckUntracked(directories=("src",))
-        mock_subprocess.return_value = MagicMock(stdout="src/new_file.py\0")
-        result = modifier.modify([])
-        assert result
-
-    def test_returns_false_when_no_untracked_files(
-        self, mock_git_root, mock_subprocess
-    ):
-        modifier = CheckUntracked(directories=("src",))
-        mock_subprocess.return_value = MagicMock(stdout="")
-        result = modifier.modify([])
-        assert not result
-
-    def test_returns_false_for_empty_null_terminated_output(
-        self, mock_git_root, mock_subprocess
-    ):
-        modifier = CheckUntracked(directories=("src",))
-        mock_subprocess.return_value = MagicMock(stdout="\0")
-        result = modifier.modify([])
-        assert not result
-
-    def test_does_not_call_git_add(self, mock_git_root, mock_subprocess):
-        modifier = CheckUntracked(directories=("src",))
-        mock_subprocess.return_value = MagicMock(stdout="src/new.py\0")
-        modifier.modify([])
-        add_calls = [
-            c for c in mock_subprocess.call_args_list if "add" in c.args[0]
+    def test_returns_true_when_untracked_files_exist(self, repository: Path):
+        (repository / "src" / "new_file.py").write_text("")
+        recorder = RecordingOutput()
+        modifier = CheckUntracked(directories=("src",), outputs=(recorder,))
+        assert modifier.run_in(repository)
+        assert recorder.messages == [
+            "Untracked files found:",
+            "src/new_file.py",
         ]
-        assert add_calls == []
 
-    def test_calls_git_ls_files_with_all_directories(
-        self, mock_git_root, mock_subprocess
-    ):
-        modifier = CheckUntracked(directories=("src", "docs"))
-        mock_subprocess.return_value = MagicMock(stdout="")
-        modifier.modify([])
-        ls_call = mock_subprocess.call_args_list[0]
-        assert "src" in ls_call.args[0]
-        assert "docs" in ls_call.args[0]
+    def test_returns_false_when_no_untracked_files(self, repository: Path):
+        assert not CheckUntracked(directories=("src",)).run_in(repository)
 
-    def test_git_status_runs_from_git_root(
-        self, mock_git_root, mock_subprocess
-    ):
-        modifier = CheckUntracked(directories=("src",))
-        mock_subprocess.return_value = MagicMock(stdout="")
-        modifier.modify([])
-        status_call = mock_subprocess.call_args_list[0]
-        assert status_call.kwargs.get("cwd") == "/repo"
+    def test_returns_false_for_staged_files(self, repository: Path):
+        (repository / "src" / "staged.py").write_text("")
+        subprocess.run(("git", "add", "src"), cwd=repository, check=True)
+        assert not CheckUntracked(directories=("src",)).run_in(repository)
 
-    def test_ignores_file_data_input(self, mock_git_root, mock_subprocess):
-        modifier = CheckUntracked(directories=("src",))
-        sentinel = object()
-        consumed = []
+    def test_does_not_stage_files(self, repository: Path):
+        (repository / "src" / "new.py").write_text("")
+        CheckUntracked(directories=("src",)).run_in(repository)
+        staged = subprocess.run(
+            ("git", "ls-files"),
+            cwd=repository,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert not staged.stdout
 
-        def tracking_iter():
-            consumed.append(sentinel)
-            yield MagicMock(spec=FileData)
+    def test_checks_all_directories(self, repository: Path):
+        (repository / "docs" / "new.md").write_text("")
+        assert CheckUntracked(directories=("src", "docs")).run_in(repository)
 
-        mock_subprocess.return_value = MagicMock(stdout="")
-        modifier.modify(tracking_iter())
-        assert consumed == []
+    def test_ignores_files_outside_directories(self, repository: Path):
+        (repository / "docs" / "new.md").write_text("")
+        assert not CheckUntracked(directories=("src",)).run_in(repository)
 
-    def test_git_rev_parse_called_for_git_root(self, mock_subprocess):
-        modifier = CheckUntracked(directories=("src",))
-        mock_subprocess.return_value = MagicMock(stdout="/repo\n")
-        modifier.modify([])
-        rev_parse_calls = [
-            c
-            for c in mock_subprocess.call_args_list
-            if "rev-parse" in c.args[0]
-        ]
-        assert (
-            rev_parse_calls
-        ), "git rev-parse should be called to find git root"
+    def test_resolves_directories_from_git_root(self, repository: Path):
+        (repository / "src" / "new.py").write_text("")
+        assert CheckUntracked(directories=("src",)).run_in(repository / "docs")

@@ -1,4 +1,5 @@
 import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
@@ -6,8 +7,10 @@ from textwrap import dedent
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.local_imports import LocalImports
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli import CliDetector
+
+LocalImports = partial(CliDetector, type="local-imports")
 
 
 class TestLocalImports(TransformerTestCase):
@@ -182,7 +185,7 @@ class TestLocalImports(TransformerTestCase):
         return LocalImports().modify([file_data])
 
     def _check_code_with_modifier(
-        self, code: str, modifier: LocalImports
+        self, code: str, modifier: CliDetector
     ) -> bool:
         file_data = FileData(
             path=Path("test.py"), content=code, module=parse_module(code)

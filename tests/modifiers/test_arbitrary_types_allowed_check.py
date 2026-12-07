@@ -1,14 +1,17 @@
 import re
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
 from libcst import parse_module
 
 from any_hook import FileData
-from any_hook.files_modifiers.arbitrary_types_allowed_check import (
-    ArbitraryTypesAllowedCheck,
-)
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli import CliDetector
+
+ArbitraryTypesAllowedCheck = partial(
+    CliDetector, type="arbitrary-types-allowed-check"
+)
 
 
 class TestArbitraryTypesAllowedCheck(TransformerTestCase):
