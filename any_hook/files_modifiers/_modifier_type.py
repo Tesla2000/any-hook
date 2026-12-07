@@ -3,6 +3,7 @@ from enum import StrEnum, auto
 from any_hook.files_modifiers._generate_stubs_modifier_type import (
     GenerateStubsModifierType,
 )
+from any_hook.files_modifiers._native_detector_type import NativeDetectorType
 from any_hook.files_modifiers._workflow_env_to_example_modifier_type import (
     WorkflowEnvToExampleModifierType,
 )
@@ -11,6 +12,7 @@ __all__ = [
     "BaseModifierType",
     "DefaultModifierType",
     "GenerateStubsModifierType",
+    "NativeDetectorType",
     "WorkflowEnvToExampleModifierType",
 ]
 
@@ -34,6 +36,7 @@ class BaseModifierType(StrEnum):
 
 type DefaultModifierType = (
     BaseModifierType
+    | NativeDetectorType
     | WorkflowEnvToExampleModifierType
     | GenerateStubsModifierType
 )

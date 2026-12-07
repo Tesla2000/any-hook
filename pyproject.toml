@@ -57,15 +57,23 @@ strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "stubs"
 
-[project.scripts]
-any-hook = "any_hook:main"
-
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["maturin>=1.9,<2.0"]
+build-backend = "maturin"
 
-[tool.hatch.build.targets.wheel]
-packages = ["any_hook"]
+[tool.maturin]
+bindings = "bin"
+manifest-path = "rust/Cargo.toml"
+python-packages = ["any_hook"]
+data = "wheel-data"
+
+[tool.uv]
+cache-keys = [
+    {file = "pyproject.toml"},
+    {file = "rust/Cargo.toml"},
+    {file = "rust/Cargo.lock"},
+    {file = "rust/src/**/*.rs"},
+]
 
 [tool.uv.sources]
 libcst = { git = "https://github.com/Tesla2000/LibCST" }

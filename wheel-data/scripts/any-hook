@@ -1,0 +1,6 @@
+#!python
+import sys
+
+from any_hook import main
+
+sys.exit(main())
