@@ -74,15 +74,15 @@ fn modifiers_argument(args: &[String]) -> Option<&str> {
 }
 
 fn selects(files: &Option<String>, exclude: &Option<String>, relative_path: &str) -> Result<bool> {
-    if let Some(pattern) = files.as_deref().filter(|pattern| !pattern.is_empty()) {
-        if !Regex::new(pattern)?.is_match(relative_path) {
-            return Ok(false);
-        }
+    if let Some(pattern) = files.as_deref().filter(|pattern| !pattern.is_empty())
+        && !Regex::new(pattern)?.is_match(relative_path)
+    {
+        return Ok(false);
     }
-    if let Some(pattern) = exclude.as_deref().filter(|pattern| !pattern.is_empty()) {
-        if Regex::new(pattern)?.is_match(relative_path) {
-            return Ok(false);
-        }
+    if let Some(pattern) = exclude.as_deref().filter(|pattern| !pattern.is_empty())
+        && Regex::new(pattern)?.is_match(relative_path)
+    {
+        return Ok(false);
     }
     Ok(true)
 }

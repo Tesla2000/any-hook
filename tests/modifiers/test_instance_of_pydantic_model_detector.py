@@ -3,14 +3,12 @@ from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
 InstanceOfPydanticModelDetector = partial(
-    CliDetector, type="instance-of-pydantic-model-detector"
+    CliModifier, type="instance-of-pydantic-model-detector"
 )
 
 
@@ -68,9 +66,7 @@ class TestInstanceOfPydanticModelDetector:
                 model: InstanceOf[Model]
         """).lstrip()
         usage_path = tmp_path / "usage.py"
-        file_data = FileData(
-            path=usage_path, content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=usage_path, content=code)
         modifier = InstanceOfPydanticModelDetector(
             source_roots=(str(tmp_path),)
         )
@@ -99,9 +95,7 @@ class TestInstanceOfPydanticModelDetector:
         modifier = InstanceOfPydanticModelDetector(
             excluded_paths=(str(test_file),),
         )
-        file_data = FileData(
-            path=test_file, content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=test_file, content=code)
         assert not modifier.modify([file_data])
 
     def test_no_instance_of_usage_returns_false(self):
@@ -125,9 +119,7 @@ class TestInstanceOfPydanticModelDetector:
                 model: InstanceOf[models.Model]
         """).lstrip()
         usage_path = tmp_path / "usage.py"
-        file_data = FileData(
-            path=usage_path, content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=usage_path, content=code)
         modifier = InstanceOfPydanticModelDetector(
             source_roots=(str(tmp_path),)
         )
@@ -206,9 +198,7 @@ class TestInstanceOfPydanticModelDetector:
                 model: InstanceOf[Model]
         """).lstrip()
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         InstanceOfPydanticModelDetector(outputs=(recorder,)).modify(
             [file_data]
         )
@@ -218,7 +208,5 @@ class TestInstanceOfPydanticModelDetector:
         )
 
     def _check_code(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return InstanceOfPydanticModelDetector().modify([file_data])

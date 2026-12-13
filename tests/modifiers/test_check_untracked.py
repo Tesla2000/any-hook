@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from any_hook.files_modifiers.output import RecordingOutput
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli_modifier import CliModifier
 
-CheckUntracked = partial(CliDetector, type="check-untracked")
+CheckUntracked = partial(CliModifier, type="check-untracked")
 
 
 @pytest.fixture

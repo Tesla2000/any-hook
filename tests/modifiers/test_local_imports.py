@@ -4,13 +4,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
-LocalImports = partial(CliDetector, type="local-imports")
+LocalImports = partial(CliModifier, type="local-imports")
 
 
 class TestLocalImports(TransformerTestCase):
@@ -139,9 +137,7 @@ class TestLocalImports(TransformerTestCase):
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
             modifier = LocalImports(excluded_paths=(str(test_file),))
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def test_excluded_lines_filters_specific_violation(self):
@@ -158,9 +154,7 @@ class TestLocalImports(TransformerTestCase):
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
             modifier = LocalImports(excluded_lines=(f"{test_file}:2",))
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert modifier.modify([file_data])
 
     def test_excluded_lines_filters_all_violations(self):
@@ -173,35 +167,24 @@ class TestLocalImports(TransformerTestCase):
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
             modifier = LocalImports(excluded_lines=(f"{test_file}:2",))
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def _check_code(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return LocalImports().modify([file_data])
 
     def _check_code_with_modifier(
-        self, code: str, modifier: CliDetector
+        self, code: str, modifier: CliModifier
     ) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return modifier.modify([file_data])
 
     def test_output_includes_line_number(self):
         code = "def foo():\n    import os\n"
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         LocalImports(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:\d+: Local import detected:", recorder.messages[0]
         )
-
-    def _create_transformer(self):
-        raise NotImplementedError

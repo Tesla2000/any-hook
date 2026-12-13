@@ -39,11 +39,3 @@ Available Modifiers
    forbidden_functions
    mark_any
    workflow_env_to_example
-
-Base Classes
-------------
-
-.. toctree::
-   :maxdepth: 1
-
-   base_modifier

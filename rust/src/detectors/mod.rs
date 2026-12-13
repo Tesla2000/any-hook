@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 
 use crate::common::Common;
 use crate::finding::{Finding, Violation};
-use crate::source::SourceFile;
+pub use crate::source::SourceFile;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -177,7 +177,7 @@ pub fn run_all(
     Ok(violations)
 }
 
-fn parse_all(inputs: Vec<FileInput>) -> Result<Vec<SourceFile>> {
+pub fn parse_all(inputs: Vec<FileInput>) -> Result<Vec<SourceFile>> {
     let (files, errors): (Vec<_>, Vec<_>) = inputs
         .into_iter()
         .map(|input| SourceFile::parse(input.path, input.content))

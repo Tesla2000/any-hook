@@ -1,17 +1,13 @@
-import importlib
-import os
-import re
-import sys
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
-from unittest.mock import MagicMock, patch
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.local_imports_to_top import LocalImportsToTop
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+LocalImportsToTop = partial(CliModifier, type="local-imports-to-top")
 
 
 class TestLocalImportsToTop(TransformerTestCase):
@@ -199,12 +195,10 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return config.DEBUG
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=True)
+        )
+        assert result == expected
 
     def test_import_in_nested_class(self):
         code = dedent("""
@@ -350,12 +344,10 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return json.dumps({})
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=False
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=False)
+        )
+        assert result == expected
 
     def test_third_party_always_moved_regardless_of_flag(self):
         code = dedent("""
@@ -368,12 +360,10 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return requests.get("https://example.com")
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=False
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=False)
+        )
+        assert result == expected
 
     def test_src_import_not_moved_by_default(self):
 
@@ -383,28 +373,13 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
             (pkg_dir / "utils.py").write_text("def foo(): pass")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg1"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         from srcpkg1 import utils
                         return utils.foo()
                 """).lstrip()
                 self._assert_no_transformation(code)
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg1"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
 
     def test_src_import_moved_with_flag(self):
 
@@ -414,15 +389,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
             (pkg_dir / "utils.py").write_text("def foo(): pass")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg2"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         from srcpkg2 import utils
@@ -433,19 +400,10 @@ class TestLocalImportsToTop(TransformerTestCase):
                     def process():
                         return utils.foo()
                 """).lstrip()
-                transformer = LocalImportsToTop(
-                    include_src_imports=True
-                ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-                module = parse_module(code)
-                result = module.visit(transformer)
-                assert result.code == expected
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg2"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
+                result = self._transform(
+                    code, LocalImportsToTop(include_src_imports=True)
+                )
+                assert result == expected
 
     def test_no_local_imports(self):
         code = dedent("""
@@ -478,15 +436,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
             (pkg_dir / "utils.py").write_text("def foo(): pass")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg3"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         import json
@@ -500,13 +450,6 @@ class TestLocalImportsToTop(TransformerTestCase):
                         return json.dumps(utils.foo())
                 """).lstrip()
                 self._assert_transformation(code, expected)
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg3"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
 
     def test_import_with_dotted_module(self):
         code = dedent("""
@@ -674,26 +617,22 @@ class TestLocalImportsToTop(TransformerTestCase):
                 from .. import config
                 return config.DEBUG
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=True)
+        )
         expected = dedent("""
             from . import *
             from .. import config
             def process():
                 return config.DEBUG
         """).lstrip()
-        assert result.code == expected
+        assert result == expected
 
     def test_modifier_skips_file_without_imports(self):
 
         code = "x = 1\ny = 2"
         modifier = LocalImportsToTop()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         result = modifier.modify([file_data])
         assert result is False
 
@@ -708,9 +647,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             tmppath = Path(tmpdir) / "test.py"
             tmppath.write_text(code)
             modifier = LocalImportsToTop()
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
             expected = dedent("""
@@ -747,9 +684,8 @@ class TestLocalImportsToTop(TransformerTestCase):
 
     def test_empty_module_body(self):
         code = "import os"
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert result.code == code
+        result = self._transform(code)
+        assert result == code
 
     def test_all_top_level_imports(self):
         code = dedent("""
@@ -757,9 +693,8 @@ class TestLocalImportsToTop(TransformerTestCase):
             import sys
             import json
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert result.code == code
+        result = self._transform(code)
+        assert result == code
 
     def test_from_import_with_various_names(self):
         code = dedent("""
@@ -782,10 +717,9 @@ class TestLocalImportsToTop(TransformerTestCase):
             import os
             import sys
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert "import os" in result.code
-        assert "import sys" in result.code
+        result = self._transform(code)
+        assert "import os" in result
+        assert "import sys" in result
 
     def test_statement_at_module_level_not_removed(self):
         code = dedent("""
@@ -794,9 +728,8 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return os.path
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert "x = 1" in result.code
+        result = self._transform(code)
+        assert "x = 1" in result
 
     def test_from_import_with_no_explicit_module_level(self):
         code = dedent("""
@@ -823,9 +756,8 @@ class TestLocalImportsToTop(TransformerTestCase):
             class Processor:
                 pass
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert result.code == expected
+        result = self._transform(code)
+        assert result == expected
 
     def test_non_import_statement_in_function(self):
         code = dedent("""
@@ -949,9 +881,8 @@ class TestLocalImportsToTop(TransformerTestCase):
             import sys
             from typing import Dict
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert result.code == code
+        result = self._transform(code)
+        assert result == code
 
     def test_import_with_src_import_flag_false(self):
 
@@ -960,15 +891,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir = tmpdir_path / "srcpkg4"
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg4"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         from srcpkg4 import helper
@@ -982,13 +905,6 @@ class TestLocalImportsToTop(TransformerTestCase):
                         return json.dumps(helper)
                 """).lstrip()
                 self._assert_transformation(code, expected)
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg4"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
 
     def test_deduplicate_with_seen_import(self):
         code = dedent("""
@@ -1015,10 +931,9 @@ class TestLocalImportsToTop(TransformerTestCase):
                 from typing import List
                 return Dict, List
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert "from typing import Dict" in result.code
-        assert "def process():" in result.code
+        result = self._transform(code)
+        assert "from typing import Dict" in result
+        assert "def process():" in result
 
     def test_relative_import_with_flag_true(self):
         code = dedent("""
@@ -1031,12 +946,10 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return utils.foo()
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=True)
+        )
+        assert result == expected
 
     def test_import_mixed_src_and_external_not_moved(self):
 
@@ -1045,30 +958,14 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir = tmpdir_path / "srcpkg5"
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg5"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         import json, srcpkg5
                         return json, srcpkg5
                 """).lstrip()
-                module = parse_module(code)
-                result = module.visit(self._create_transformer())
-                assert "import json, srcpkg5" in result.code
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg5"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
+                result = self._transform(code)
+                assert "import json, srcpkg5" in result
 
     def test_import_dotted_names(self):
         code = dedent("""
@@ -1090,9 +987,8 @@ class TestLocalImportsToTop(TransformerTestCase):
                 import os, json
                 return os, json
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert "import json" in result.code
+        result = self._transform(code)
+        assert "import json" in result
 
     def test_from_import_no_relative_no_module_check(self):
         code = dedent("""
@@ -1147,11 +1043,10 @@ class TestLocalImportsToTop(TransformerTestCase):
                 import sys
                 import json
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert "import os" in result.code
-        assert "import sys" in result.code
-        assert "import json" in result.code
+        result = self._transform(code)
+        assert "import os" in result
+        assert "import sys" in result
+        assert "import json" in result
 
     def test_insertion_point_all_imports(self):
         code = dedent("""
@@ -1162,9 +1057,8 @@ class TestLocalImportsToTop(TransformerTestCase):
                 import re
                 return re
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        lines = result.code.split("\n")
+        result = self._transform(code)
+        lines = result.split("\n")
         assert lines[0] == "import os"
         assert lines[1] == "import sys"
         assert lines[2] == "import json"
@@ -1180,10 +1074,9 @@ class TestLocalImportsToTop(TransformerTestCase):
                 import re
                 return re
         """).lstrip()
-        module = parse_module(code)
-        result = module.visit(self._create_transformer())
-        assert "import os" in result.code
-        assert "import re" in result.code
+        result = self._transform(code)
+        assert "import os" in result
+        assert "import re" in result
 
     def test_find_insertion_point_returns_len_body(self):
         code = dedent("""
@@ -1226,11 +1119,10 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return utils.foo()
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        assert module.visit(transformer).code == expected
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=True)
+        )
+        assert result == expected
 
     def test_relative_import_recorded_at_top_level(self):
         code = dedent("""
@@ -1244,10 +1136,10 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return utils.foo()
         """).lstrip()
-        transformer = LocalImportsToTop(
-            include_src_imports=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        assert parse_module(code).visit(transformer).code == expected
+        result = self._transform(
+            code, LocalImportsToTop(include_src_imports=True)
+        )
+        assert result == expected
 
     def test_multiple_external_imports_in_statement(self):
         code = dedent("""
@@ -1279,8 +1171,7 @@ class TestLocalImportsToTop(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def test_spec_origin_none_treated_as_external(self):
-
+    def test_unresolvable_module_is_treated_as_external(self):
         code = dedent("""
             def process():
                 import somemodule
@@ -1291,41 +1182,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             def process():
                 return somemodule
         """).lstrip()
-        mock_spec = MagicMock()
-        mock_spec.origin = None
-        with patch(
-            "any_hook.files_modifiers.local_imports_to_top.importlib.util.find_spec",
-            return_value=mock_spec,
-        ):
-            self._assert_transformation(code, expected)
-
-    def test_exception_in_path_resolve(self):
-
-        code = dedent("""
-            def process():
-                import somepackage
-                return somepackage.foo()
-        """).lstrip()
-        expected = dedent("""
-            import somepackage
-            def process():
-                return somepackage.foo()
-        """).lstrip()
-        mock_spec = MagicMock()
-        mock_spec.origin = "/some/path/somepackage/__init__.py"
-        with (
-            patch(
-                "any_hook.files_modifiers.local_imports_to_top.importlib.util.find_spec",
-                return_value=mock_spec,
-            ),
-            patch(
-                "any_hook.files_modifiers.local_imports_to_top.Path"
-            ) as mock_path_class,
-        ):
-            mock_path_instance = MagicMock()
-            mock_path_instance.resolve.side_effect = ValueError("test")
-            mock_path_class.return_value = mock_path_instance
-            self._assert_transformation(code, expected)
+        self._assert_transformation(code, expected)
 
     def test_import_dotted_name_at_top_level(self):
         code = dedent("""
@@ -1353,29 +1210,6 @@ class TestLocalImportsToTop(TransformerTestCase):
                 return os.path.exists("/tmp")
         """).lstrip()
         self._assert_transformation(code, expected)
-
-    def test_path_resolve_raises_value_error(self):
-
-        code = dedent("""
-            def process():
-                import json
-                return json.dumps({})
-        """).lstrip()
-        expected = dedent("""
-            import json
-            def process():
-                return json.dumps({})
-        """).lstrip()
-        # Mock both Path creation and resolve to trigger the exception path
-        mock_resolve = MagicMock(side_effect=ValueError("test error"))
-        with patch(
-            "any_hook.files_modifiers.local_imports_to_top.Path"
-        ) as mock_path_class:
-            mock_instance = MagicMock()
-            mock_instance.resolve = mock_resolve
-            mock_path_class.return_value = mock_instance
-            mock_path_class.cwd.return_value.resolve.return_value = "/cwd"
-            self._assert_transformation(code, expected)
 
     def test_preserves_import_alias(self):
         code = dedent("""
@@ -1427,28 +1261,13 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
             (pkg_dir / "utils.py").write_text("def foo(): pass")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg_alias"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         from srcpkg_alias import utils as u
                         return u.foo()
                 """).lstrip()
                 self._assert_no_transformation(code)
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg_alias"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
 
     def test_src_import_with_alias_moved_with_flag(self):
 
@@ -1458,15 +1277,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
             (pkg_dir / "utils.py").write_text("def foo(): pass")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg_alias2"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         from srcpkg_alias2 import utils as u
@@ -1477,19 +1288,10 @@ class TestLocalImportsToTop(TransformerTestCase):
                     def process():
                         return u.foo()
                 """).lstrip()
-                transformer = LocalImportsToTop(
-                    include_src_imports=True
-                ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-                module = parse_module(code)
-                result = module.visit(transformer)
-                assert result.code == expected
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg_alias2"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
+                result = self._transform(
+                    code, LocalImportsToTop(include_src_imports=True)
+                )
+                assert result == expected
 
     def test_pydantic_import_moved_to_top(self):
         code = dedent("""
@@ -1533,15 +1335,7 @@ class TestLocalImportsToTop(TransformerTestCase):
             pkg_dir.mkdir()
             (pkg_dir / "__init__.py").write_text("__version__ = '1.0.0'")
             (pkg_dir / "utils.py").write_text("def foo(): pass")
-            original_cwd = os.getcwd()
-            original_path = sys.path.copy()
-            try:
-                os.chdir(tmpdir_path)
-                sys.path.insert(0, str(tmpdir_path))
-                importlib.invalidate_caches()
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg_mixed"):
-                        del sys.modules[mod]
+            with self._project_at(tmpdir_path):
                 code = dedent("""
                     def process():
                         import json
@@ -1555,13 +1349,6 @@ class TestLocalImportsToTop(TransformerTestCase):
                         return json.dumps(utils.foo())
                 """).lstrip()
                 self._assert_transformation(code, expected)
-            finally:
-                os.chdir(original_cwd)
-                sys.path[:] = original_path
-                for mod in list(sys.modules.keys()):
-                    if mod.startswith("srcpkg_mixed"):
-                        del sys.modules[mod]
-                importlib.invalidate_caches()
 
     def test_module_docstring_stays_at_top(self):
         code = dedent("""
@@ -1578,7 +1365,5 @@ class TestLocalImportsToTop(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return LocalImportsToTop(include_src_imports=False).create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return LocalImportsToTop(include_src_imports=False)

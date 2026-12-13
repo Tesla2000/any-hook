@@ -5,13 +5,11 @@ from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
-PrivateImportDetector = partial(CliDetector, type="private-import-detector")
+PrivateImportDetector = partial(CliModifier, type="private-import-detector")
 
 
 class TestPrivateImportDetector(TransformerTestCase):
@@ -74,9 +72,7 @@ class TestPrivateImportDetector(TransformerTestCase):
             modifier = PrivateImportDetector(
                 excluded_paths=(str(test_file),),
             )
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def test_ignore_comment_suppresses_violation(self):
@@ -105,7 +101,6 @@ class TestPrivateImportDetector(TransformerTestCase):
         file_data = FileData(
             path=Path("src/pkg/bar.py"),
             content=code,
-            module=parse_module(code),
         )
         assert not modifier.modify([file_data])
 
@@ -117,7 +112,6 @@ class TestPrivateImportDetector(TransformerTestCase):
         file_data = FileData(
             path=Path("package/src/pkg/bar.py"),
             content=code,
-            module=parse_module(code),
         )
         assert not modifier.modify([file_data])
 
@@ -129,7 +123,6 @@ class TestPrivateImportDetector(TransformerTestCase):
         file_data = FileData(
             path=Path("src/pkg/bar.py"),
             content=code,
-            module=parse_module(code),
         )
         assert not modifier.modify([file_data])
 
@@ -248,35 +241,27 @@ class TestPrivateImportDetector(TransformerTestCase):
         assert not self._check_code(code, path=Path("pkg/bar.py"))
 
     def _check_code(self, code: str, path: Path = Path("test.py")) -> bool:
-        file_data = FileData(
-            path=path, content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=path, content=code)
         return PrivateImportDetector().modify([file_data])
 
     def _check_code_with_modifier(
         self,
         code: str,
-        modifier: CliDetector,
+        modifier: CliModifier,
         path: Path = Path("test.py"),
     ) -> bool:
-        file_data = FileData(
-            path=path, content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=path, content=code)
         return modifier.modify([file_data])
 
     def test_output_includes_line_number(self):
-        code = "from any_hook._file_data import FileData\n"
+        code = "from some_package._file_data import FileData\n"
         recorder = RecordingOutput()
         file_data = FileData(
             path=Path("some/other/module.py"),
             content=code,
-            module=parse_module(code),
         )
         PrivateImportDetector(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"some/other/module\.py:\d+: Private import from outside directory:",
             recorder.messages[0],
         )
-
-    def _create_transformer(self):
-        raise NotImplementedError

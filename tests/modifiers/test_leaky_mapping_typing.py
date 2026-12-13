@@ -5,20 +5,18 @@ from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
-LeakyMappingTyping = partial(CliDetector, type="leaky-mapping-typing")
+LeakyMappingTyping = partial(CliModifier, type="leaky-mapping-typing")
 
 
 class TestLeakyMappingTyping(TransformerTestCase):
     def _make_file_data(
         self, code: str, path: Path = Path("test.py")
     ) -> FileData:
-        return FileData(path=path, content=code, module=parse_module(code))
+        return FileData(path=path, content=code)
 
     def _check_code(self, code: str) -> bool:
         return LeakyMappingTyping().modify([self._make_file_data(code)])
@@ -26,16 +24,11 @@ class TestLeakyMappingTyping(TransformerTestCase):
     def test_output_includes_line_number(self):
         code = "def f(x: Mapping[str, int]) -> None: ...\n"
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         LeakyMappingTyping(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:\d+: leaky type hint detected:", recorder.messages[0]
         )
-
-    def _create_transformer(self):
-        raise NotImplementedError
 
     def test_detects_dict_str_any_param(self):
         code = dedent("""

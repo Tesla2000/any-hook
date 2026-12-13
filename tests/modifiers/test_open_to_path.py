@@ -1,13 +1,13 @@
-import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.open_to_path import OpenToPath
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+OpenToPath = partial(CliModifier, type="open-to-path")
 
 
 class TestOpenToPath(TransformerTestCase):
@@ -476,7 +476,7 @@ class TestOpenToPath(TransformerTestCase):
                 content = f.read()
         """).lstrip()
 
-        result_code = parse_module(code).visit(self._create_transformer()).code
+        result_code = self._transform(code)
         # Check that transformation happened
         assert "Path(" in result_code
         assert "read_text()" in result_code
@@ -490,7 +490,7 @@ class TestOpenToPath(TransformerTestCase):
                 content = f.read()
         """).lstrip()
 
-        result_code = parse_module(code).visit(self._create_transformer()).code
+        result_code = self._transform(code)
         assert "Path(" in result_code
         assert "read_text()" in result_code
 
@@ -526,7 +526,6 @@ class TestOpenToPath(TransformerTestCase):
             file_data = FileData(
                 path=test_file,
                 content=code,
-                module=parse_module(code),
             )
             assert modifier.modify([file_data]) is False
 
@@ -543,7 +542,6 @@ class TestOpenToPath(TransformerTestCase):
             file_data = FileData(
                 path=test_file,
                 content=code,
-                module=parse_module(code),
             )
             assert modifier.modify([file_data]) is True
 
@@ -686,7 +684,5 @@ class TestOpenToPath(TransformerTestCase):
         """).lstrip()
         self._assert_no_transformation(code)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return OpenToPath().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return OpenToPath()

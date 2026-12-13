@@ -1,11 +1,9 @@
 import json
-import subprocess
-import sysconfig
 from pathlib import Path
 
 import pytest
 
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
 
 _POST_EDIT = "--post-edit"
 _VIOLATIONS_EXIT_CODE = 2
@@ -46,12 +44,9 @@ def project(tmp_path: Path) -> Path:
 class TestPostEdit:
     def test_violations_are_printed_to_stderr(self, project: Path) -> None:
         (project / "src" / "a.py").write_text("hasattr(a, 'b')\n")
-        completed = subprocess.run(
-            (CliDetector.EXECUTABLE, _POST_EDIT),
-            input=_payload("src/a.py", project),
-            capture_output=True,
-            text=True,
-            check=False,
+        completed = CliModifier.run_cli(
+            (_POST_EDIT,),
+            stdin=_payload("src/a.py", project),
         )
         assert completed.returncode == _VIOLATIONS_EXIT_CODE
         assert completed.stderr == (
@@ -64,12 +59,9 @@ class TestPostEdit:
     ) -> None:
         edited = project / "src" / "a.py"
         edited.write_text("hasattr(a, 'b')\n")
-        completed = subprocess.run(
-            (CliDetector.EXECUTABLE, _POST_EDIT),
-            input=json.dumps({"tool_input": {"file_path": str(edited)}}),
-            capture_output=True,
-            text=True,
-            check=False,
+        completed = CliModifier.run_cli(
+            (_POST_EDIT,),
+            stdin=json.dumps({"tool_input": {"file_path": str(edited)}}),
         )
         assert completed.returncode == _VIOLATIONS_EXIT_CODE
         assert completed.stderr.startswith("src/a.py:1:")
@@ -87,12 +79,9 @@ class TestPostEdit:
     ) -> None:
         if content is not None:
             (project / "src" / name).write_text(content)
-        completed = subprocess.run(
-            (CliDetector.EXECUTABLE, _POST_EDIT),
-            input=_payload(f"src/{name}", project),
-            capture_output=True,
-            text=True,
-            check=False,
+        completed = CliModifier.run_cli(
+            (_POST_EDIT,),
+            stdin=_payload(f"src/{name}", project),
         )
         assert completed.returncode == 0
         assert not completed.stderr
@@ -101,12 +90,9 @@ class TestPostEdit:
         self, tmp_path: Path
     ) -> None:
         (tmp_path / "a.py").write_text("hasattr(a, 'b')\n")
-        completed = subprocess.run(
-            (CliDetector.EXECUTABLE, _POST_EDIT),
-            input=_payload("a.py", tmp_path),
-            capture_output=True,
-            text=True,
-            check=False,
+        completed = CliModifier.run_cli(
+            (_POST_EDIT,),
+            stdin=_payload("a.py", tmp_path),
         )
         assert completed.returncode == 0
 
@@ -121,24 +107,9 @@ class TestPostEdit:
         self, project: Path, payload: str | None, message: str
     ) -> None:
         (project / "src" / "a.py").write_text("def f(:\n")
-        completed = subprocess.run(
-            (CliDetector.EXECUTABLE, _POST_EDIT),
-            input=payload or _payload("src/a.py", project),
-            capture_output=True,
-            text=True,
-            check=False,
+        completed = CliModifier.run_cli(
+            (_POST_EDIT,),
+            stdin=payload or _payload("src/a.py", project),
         )
         assert completed.returncode == _ERROR_EXIT_CODE
         assert message in completed.stderr
-
-    def test_console_script_delegates(self, project: Path) -> None:
-        (project / "src" / "a.py").write_text("hasattr(a, 'b')\n")
-        completed = subprocess.run(
-            (Path(sysconfig.get_path("scripts")) / "any-hook", _POST_EDIT),
-            input=_payload("src/a.py", project),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert completed.returncode == _VIOLATIONS_EXIT_CODE
-        assert "hasattr usage detected" in completed.stderr
