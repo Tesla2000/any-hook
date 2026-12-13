@@ -1,13 +1,13 @@
-import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.combine_with import CombineWith
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+CombineWith = partial(CliModifier, type="combine-with")
 
 
 class TestCombineWith(TransformerTestCase):
@@ -116,9 +116,7 @@ class TestCombineWith(TransformerTestCase):
     def test_modifier_skips_file_without_with(self):
         code = "x = 1\ny = 2"
         modifier = CombineWith()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         result = modifier.modify([file_data])
         assert result is False
 
@@ -136,9 +134,7 @@ class TestCombineWith(TransformerTestCase):
             tmppath = Path(tmpdir) / "test.py"
             tmppath.write_text(code)
             modifier = CombineWith()
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
             assert tmppath.read_text() == expected
@@ -169,7 +165,5 @@ class TestCombineWith(TransformerTestCase):
         code = "with A: pass"
         self._assert_no_transformation(code)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return CombineWith().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return CombineWith()

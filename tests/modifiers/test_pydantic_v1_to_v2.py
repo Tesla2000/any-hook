@@ -1,13 +1,13 @@
-import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.pydantic_v1_to_v2 import PydanticV1ToV2
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+PydanticV1ToV2 = partial(CliModifier, type="pydantic-v1-to-v2")
 
 
 class TestPydanticV1ToV2(TransformerTestCase):
@@ -182,11 +182,8 @@ class TestPydanticV1ToV2(TransformerTestCase):
 
         modifier = PydanticV1ToV2()
         file_data = FileData(
-            path=None,
+            path=Path("test.py"),
             content="from pydantic import BaseModel\nclass Foo(BaseModel):\n    pass",
-            module=parse_module(
-                "from pydantic import BaseModel\nclass Foo(BaseModel):\n    pass"
-            ),
         )
         assert modifier.modify([file_data]) is False
 
@@ -344,11 +341,9 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """Test that leave_ImportFrom directly handles pydantic.v1 imports."""
 
         code = "from pydantic.v1 import BaseModel"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
-        assert "from pydantic import BaseModel" == result.code
+        assert "from pydantic import BaseModel" == result
 
     def test_leave_importfrom_nested_module_transformation(self):
         """Test that leave_ImportFrom handles nested pydantic.v1 modules.
@@ -359,12 +354,10 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "from pydantic.v1.fields.config import Extra"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
         # Should transform to pydantic.fields.config
-        assert "from pydantic.fields.config import Extra" == result.code
+        assert "from pydantic.fields.config import Extra" == result
 
     def test_leave_importfrom_len_equals_2_path(self):
         """Test that leave_ImportFrom len(module_parts)==2 branch is covered.
@@ -373,11 +366,9 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "from pydantic.v1 import BaseModel, Field"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
-        assert "from pydantic import BaseModel, Field" == result.code
+        assert "from pydantic import BaseModel, Field" == result
 
     def test_leave_import_directly_processes_v1_imports(self):
         """Test that leave_Import directly handles pydantic.v1 imports.
@@ -387,11 +378,9 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "import pydantic.v1"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
-        assert "import pydantic" == result.code
+        assert "import pydantic" == result
 
     def test_leave_import_nested_pydantic_v1(self):
         """Test that leave_Import handles nested pydantic.v1 modules.
@@ -401,11 +390,9 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "import pydantic.v1.fields.config"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
-        assert "import pydantic.fields.config" == result.code
+        assert "import pydantic.fields.config" == result
 
     def test_leave_import_non_pydantic_v1_not_changed(self):
         """Test that leave_Import ignores non-pydantic.v1 imports.
@@ -415,11 +402,9 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "import os.path"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
-        assert "import os.path" == result.code
+        assert "import os.path" == result
 
     def test_leave_import_mixed_with_other_imports(self):
         """Test leave_Import with pydantic.v1 among other imports.
@@ -428,11 +413,9 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "import os, pydantic.v1, sys"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
-        assert "import os, pydantic, sys" == result.code
+        assert "import os, pydantic, sys" == result
 
     def test_build_module_name_single_part(self):
         """Test _build_module_name with a single part.
@@ -441,13 +424,11 @@ class TestPydanticV1ToV2(TransformerTestCase):
         """
 
         code = "from pydantic.v1 import BaseModel"
-        module = parse_module(code)
-        transformer = self._create_transformer()
-        result = module.visit(transformer)
+        result = self._transform(code)
 
         # This should transform to 'from pydantic import BaseModel'
         # The _build_module_name is called with ['pydantic'] which has len==1
-        assert "from pydantic import BaseModel" == result.code
+        assert "from pydantic import BaseModel" == result
 
     def test_modify_file_skips_without_v1(self):
         """Test _modify_file returns False when pydantic.v1 not in content.
@@ -457,9 +438,8 @@ class TestPydanticV1ToV2(TransformerTestCase):
 
         modifier = PydanticV1ToV2()
         file_data = FileData(
-            path=None,
+            path=Path("test.py"),
             content="from pydantic import BaseModel",
-            module=parse_module("from pydantic import BaseModel"),
         )
         # _modify_file should return False because "pydantic.v1" is not in content
         assert modifier.modify([file_data]) is False
@@ -479,13 +459,10 @@ class TestPydanticV1ToV2(TransformerTestCase):
             file_data = FileData(
                 path=test_file,
                 content=code,
-                module=parse_module(code),
             )
             # _modify_file should return True because "pydantic.v1" is in content
             # and the transformation changes the code
             assert modifier.modify([file_data]) is True
 
-    def _create_transformer(self) -> CSTTransformer:
-        return PydanticV1ToV2().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return PydanticV1ToV2()

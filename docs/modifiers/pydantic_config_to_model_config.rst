@@ -5,12 +5,6 @@ Type: ``pydantic-config-to-model-config``
 
 Converts Pydantic v1 nested Config classes to v2 model_config assignments using ConfigDict.
 
-.. autoclass:: any_hook.files_modifiers.pydantic_config_to_model_config.PydanticConfigToModelConfig
-   :members:
-   :undoc-members:
-   :show-inheritance:
-   :inherited-members:
-
 Configuration Parameters
 ------------------------
 
@@ -40,15 +34,6 @@ With custom config class name:
        hooks:
          - id: pydantic-config-to-model-config
            args: ['--config-class-name=Settings']
-
-Or programmatically:
-
-.. code-block:: python
-
-   from any_hook.files_modifiers.pydantic_config_to_model_config import PydanticConfigToModelConfig
-
-   modifier = PydanticConfigToModelConfig(config_class_name="MyConfig")
-   # Use modifier.modify(file_data_list)
 
 Related Modifiers
 -----------------

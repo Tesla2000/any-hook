@@ -1,13 +1,14 @@
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.multiple_public_classes_check import (
-    MultiplePublicClassesCheck,
-)
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+MultiplePublicClassesCheck = partial(
+    CliModifier, type="multiple-public-classes-check"
+)
 
 
 class TestMultiplePublicClassesCheck:
@@ -132,4 +133,4 @@ class TestMultiplePublicClassesCheck:
 
     @staticmethod
     def _file_data(code: str, path: Path) -> FileData:
-        return FileData(path=path, content=code, module=parse_module(code))
+        return FileData(path=path, content=code)

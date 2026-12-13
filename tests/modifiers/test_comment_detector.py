@@ -1,14 +1,15 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.comment_detector import CommentDetector
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+CommentDetector = partial(CliModifier, type="comment-detector")
 
 
 class TestCommentDetector(TransformerTestCase):
@@ -77,9 +78,7 @@ class TestCommentDetector(TransformerTestCase):
                 patterns=(r"TODO",),
                 excluded_paths=(str(test_file),),
             )
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def test_detects_comment_in_function(self):
@@ -91,31 +90,22 @@ class TestCommentDetector(TransformerTestCase):
         assert self._check_code(code)
 
     def _check_code(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return CommentDetector(patterns=(r"TODO",)).modify([file_data])
 
     def _check_code_with_modifier(
-        self, code: str, modifier: CommentDetector
+        self, code: str, modifier: CliModifier
     ) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return modifier.modify([file_data])
 
     def test_output_includes_line_number(self):
         code = "x = 1  # TODO: fix this\n"
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         CommentDetector(patterns=(r"TODO",), outputs=(recorder,)).modify(
             [file_data]
         )
         assert re.match(
             r"test\.py:\d+: Forbidden comment detected:", recorder.messages[0]
         )
-
-    def _create_transformer(self):
-        raise NotImplementedError

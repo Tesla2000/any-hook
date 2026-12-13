@@ -1,16 +1,15 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.raise_annotation_check import (
-    RaiseAnnotationCheck,
-)
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+RaiseAnnotationCheck = partial(CliModifier, type="raise-annotation-check")
 
 
 class TestRaiseAnnotationCheck:
@@ -83,9 +82,7 @@ class TestRaiseAnnotationCheck:
                     raise
         """).lstrip()
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         RaiseAnnotationCheck(outputs=(recorder,)).modify([file_data])
         assert "bare 'except:'" in recorder.messages[0]
         assert "<unresolved>" not in recorder.messages[0]
@@ -159,9 +156,7 @@ class TestRaiseAnnotationCheck:
             def load(value: str) -> str:
                 return parse(value)
         """).lstrip()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         modifier = RaiseAnnotationCheck(excluded_lines=("test.py:9",))
         assert not modifier.modify([file_data])
 
@@ -252,9 +247,7 @@ class TestRaiseAnnotationCheck:
             test_file = PathlibPath(tmpdir) / "test.py"
             test_file.write_text(code)
             modifier = RaiseAnnotationCheck(excluded_paths=(str(test_file),))
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def test_resolves_annotated_exceptions_from_local_import(self):
@@ -279,9 +272,25 @@ class TestRaiseAnnotationCheck:
             file_data = FileData(
                 path=caller_path,
                 content=caller_code,
-                module=parse_module(caller_code),
             )
             assert RaiseAnnotationCheck().modify([file_data])
+
+    def test_import_cycle_without_definition_is_not_reported(self):
+        caller_code = dedent("""
+            from .a import foo
+
+            def load() -> str:
+                return foo()
+        """).lstrip()
+        with TemporaryDirectory() as tmpdir:
+            tmp_path = PathlibPath(tmpdir)
+            (tmp_path / "a.py").write_text("from .b import foo\n")
+            (tmp_path / "b.py").write_text("from .a import foo\n")
+            file_data = FileData(
+                path=tmp_path / "caller.py",
+                content=caller_code,
+            )
+            assert not RaiseAnnotationCheck().modify([file_data])
 
     def test_output_includes_line_number_and_exception_name(self):
         code = dedent("""
@@ -289,9 +298,7 @@ class TestRaiseAnnotationCheck:
                 raise ValueError("empty")
         """).lstrip()
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         RaiseAnnotationCheck(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:2: parse raises ValueError not declared in Annotated return",
@@ -299,7 +306,5 @@ class TestRaiseAnnotationCheck:
         )
 
     def _check_code(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return RaiseAnnotationCheck().modify([file_data])

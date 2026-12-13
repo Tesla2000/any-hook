@@ -1,12 +1,14 @@
+import subprocess
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
 import pytest
 
-from any_hook.files_modifiers.workflow_env_to_example import (
-    WorkflowEnvToExample,
-)
+from tests.modifiers._cli_modifier import CliModifier
+
+WorkflowEnvToExample = partial(CliModifier, type="workflow-env-to-example")
 
 
 class TestWorkflowEnvToExample:
@@ -160,8 +162,9 @@ class TestWorkflowEnvToExample:
             modifier = WorkflowEnvToExample(
                 workflow_paths=(workflow_file,), output_path=output_file
             )
-            with pytest.raises(FileNotFoundError):
+            with pytest.raises(subprocess.CalledProcessError) as error:
                 modifier.modify([])
+            assert "does not exist" in error.value.stderr
 
     def test_returns_false_when_no_env_vars_found(self):
         with TemporaryDirectory() as tmpdir:

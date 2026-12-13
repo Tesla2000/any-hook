@@ -1,26 +1,22 @@
 import re
+from functools import partial
 from pathlib import Path
 from pathlib import Path as PathlibPath
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import Attribute, ImportAlias, ImportFrom
-from libcst import Name as CSTName
-from libcst import parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.leaky_mapping_typing import (
-    LeakyMappingTyping,
-    _LeakyMappingTypingVisitor,
-)
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+LeakyMappingTyping = partial(CliModifier, type="leaky-mapping-typing")
 
 
 class TestLeakyMappingTyping(TransformerTestCase):
     def _make_file_data(
         self, code: str, path: Path = Path("test.py")
     ) -> FileData:
-        return FileData(path=path, content=code, module=parse_module(code))
+        return FileData(path=path, content=code)
 
     def _check_code(self, code: str) -> bool:
         return LeakyMappingTyping().modify([self._make_file_data(code)])
@@ -28,16 +24,11 @@ class TestLeakyMappingTyping(TransformerTestCase):
     def test_output_includes_line_number(self):
         code = "def f(x: Mapping[str, int]) -> None: ...\n"
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         LeakyMappingTyping(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:\d+: leaky type hint detected:", recorder.messages[0]
         )
-
-    def _create_transformer(self):
-        raise NotImplementedError
 
     def test_detects_dict_str_any_param(self):
         code = dedent("""
@@ -352,23 +343,3 @@ class TestLeakyMappingTyping(TransformerTestCase):
             def f(x: dict[str, int | str]) -> None: ...
         """).lstrip()
         assert not self._check_code(code)
-
-    def test_import_alias_attribute_name_skipped(self):
-        synthetic = ImportFrom(
-            module=CSTName("typing"),
-            names=[
-                ImportAlias(
-                    name=Attribute(
-                        value=CSTName("typing"),
-                        attr=CSTName("Any"),
-                    ),
-                )
-            ],
-        )
-        code = ""
-        module = parse_module(code)
-        visitor = _LeakyMappingTypingVisitor(
-            code, module, re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
-        visitor.visit_ImportFrom(synthetic)
-        assert not visitor.violations
