@@ -1,7 +1,5 @@
 # any-hook
 
-[![codecov](https://codecov.io/gh/Tesla2000/any-hook/branch/main/graph/badge.svg)](https://codecov.io/gh/Tesla2000/any-hook)
-[![mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)
 [![PyPI version](https://badge.fury.io/py/any-hook.svg)](https://pypi.org/project/any-hook/)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -10,7 +8,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
 
 ## Description
 
-`any-hook` is a flexible pre-commit hook framework that provides various code modifiers and validators for Python projects. It uses libcst for AST-based transformations and Pydantic for configuration management.
+`any-hook` is a flexible pre-commit hook framework that provides various code modifiers and validators for Python projects. It is a single native binary written in Rust: detectors read tree-sitter syntax trees, fixers rewrite the source text using ruff's Python parser, and every modifier is configured with JSON.
 
 ## Table of Contents
 
@@ -46,7 +44,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
 
 ## Documentation
 
-For comprehensive documentation including detailed API reference and configuration options for all modifiers, see the [full documentation](https://github.com/Tesla2000/any-hook/tree/main/docs).
+For the command line reference and the configuration options of the modifiers, see the [full documentation](https://github.com/Tesla2000/any-hook/tree/main/docs).
 
 To build the documentation locally:
 
@@ -64,16 +62,23 @@ Then open `docs/_build/html/index.html` in your browser.
 pip install any-hook
 ```
 
-For the workflow-env-to-example modifier, install with the optional dependency:
-
-```bash
-pip install any-hook[workflow-env-to-example]
-```
-
-For the generate-stubs modifier, install with the optional dependency:
+For the generate-stubs modifier, install with the optional dependency (it provides `stubgen` and `autoimport`, which the modifier runs):
 
 ```bash
 pip install any-hook[generate-stubs]
+```
+
+`any-hook` is a Rust program built by maturin, so installing it from source (which pre-commit does) needs a Rust toolchain, version 1.98 or newer. `any-hook --list-modifiers` prints the names of all modifiers.
+
+## Checking files as they are edited
+
+`any-hook --post-edit` reads a Claude Code `PostToolUse` payload from stdin and checks the edited file with the detectors configured for the `any-hook` hook in `.pre-commit-config.yaml`. It never modifies files, and exits with status 2 and the violations on stderr when there are any.
+
+```json
+{
+  "matcher": "Edit|Write|MultiEdit",
+  "hooks": [{"type": "command", "command": "uv run --no-sync any-hook --post-edit"}]
+}
 ```
 
 ## Available Modifiers
@@ -85,7 +90,7 @@ All modifiers share the following common options:
 | `excluded_paths` | `[]` | Glob patterns for paths to skip (e.g. `"tests/*"`, `"*/migrations/*"`). Cannot be combined with `included_paths`. |
 | `included_paths` | `[]` | Glob patterns for paths to include. When set, only matching files are processed. Cannot be combined with `excluded_paths`. |
 | `excluded_lines` | `[]` | `"path_glob:line"` or `"path_glob:start-end"` entries for specific lines/ranges to exclude from checking (e.g. `"src/legacy.py:10-15"`), without needing an inline comment. |
-| `ignore_pattern` | `#\s*ignore` | Regex matched against inline comments to suppress a violation on that line. |
+| `ignore_pattern` | `#\s*ignore` | Regex matched against inline comments to suppress a violation. Detectors apply it to the lines of the reported code only. |
 
 **Example:**
 ```json
@@ -406,7 +411,7 @@ Generates type stub (`.pyi`) files for specified directories and post-processes 
 - Returns exit code 1 if any stub files were created or modified (prompting the user to stage and re-commit)
 
 **Requirements:**
-- mypy (install with `pip install any-hook[generate-stubs]`)
+- `stubgen` (from mypy) and `autoimport` on `PATH` (install with `pip install any-hook[generate-stubs]`)
 
 **Options:**
 - `directories` (required) — source directories to pass to `stubgen`
@@ -628,7 +633,7 @@ Detects undocumented and unhandled exceptions.
 
 **Options:**
 - `source_roots` (default `(".",)`) — root directories used to resolve local module imports
-- `extra_sys_path` (default `()`) — additional import search paths (e.g. a target project's virtualenv site-packages)
+- `extra_sys_path` (default `()`) — additional import search paths (e.g. a target project's virtualenv site-packages). The native binary can't see a Python environment, so installed packages are only found through `source_roots`, `extra_sys_path` and the `PYTHONPATH` entries
 
 **Example:**
 ```python
@@ -883,13 +888,13 @@ Path("log.txt").write_text(summary)
 
 ### agito
 
-Named after the shikigami from *Jujutsu Kaisen* born when Sukuna, wielding Megumi's Ten Shadows Technique, sacrifices all other shikigami and fuses them into one overwhelming entity — all except the Divine General Mahoraga. Agito fuses the power of every modifier it holds, running their transformations in a single CST pass per file instead of one pass each.
+Named after the shikigami from *Jujutsu Kaisen* born when Sukuna, wielding Megumi's Ten Shadows Technique, sacrifices all other shikigami and fuses them into one overwhelming entity — all except the Divine General Mahoraga. Agito fuses the power of every modifier it holds, so a file is parsed once per parser and written at most once.
 
 **What it does:**
-- Merges all transformer-based modifiers (`SeparateModifier` subclasses) into one tree traversal per file
-- Eliminates redundant CST walks and reduces file writes to at most one per file
-- Checker-type modifiers (`forbidden-functions`, `field-validator-check`, `local-imports`) run after the combined transform since they only read the tree
-- `workflow-env-to-example` is the Mahoraga of the system — too autonomous to be absorbed and should be kept outside Agito
+- Runs the detectors and generators (such as `generate-stubs` and `workflow-env-to-example`) first, in configuration order, over the files as they were passed in. The first one that reports ends this part of the run: later detectors are not run
+- Then runs every fixer, in configuration order, over each file and writes each changed file once, after all fixers succeed
+- Flattens nested `agito` entries, keeping their path filters and ignore patterns
+- With `--convert_to_agito false` every top-level modifier runs on its own, so every detector reports
 
 **Options:**
 - `modifiers` (required) — list of modifier configs to combine
@@ -932,7 +937,7 @@ from pydantic.v1 import BaseModel
 Detects inline and standalone comments matching user-specified regex patterns.
 
 **What it does:**
-- Visits every `Comment` node in the Python CST
+- Checks every comment token of the file
 - Reports a violation for any comment whose text matches at least one configured pattern
 - Does not modify files
 
@@ -987,13 +992,13 @@ Detects unneeded `InstanceOf[Model]` usages where `Model` is already a Pydantic 
 
 **What it does:**
 - Flags `InstanceOf[Model]`, aliased imports (`from pydantic import InstanceOf as IO`), and attribute access (`pydantic.InstanceOf[Model]`) when `Model` is a `BaseModel` subclass
-- Resolves `Model` across files: classes defined in the same file, imported from other project files, or imported from installed packages (following the import chain, including re-exports of `pydantic.BaseModel` itself)
+- Resolves `Model` across files: classes defined in the same file, imported from other project files, or imported from installed packages found through `extra_sys_path` or `PYTHONPATH` (following the import chain; reaching `BaseModel` itself ends the search, so re-exports of `pydantic.BaseModel` need no files)
 - Skips silently when `Model` cannot be resolved (e.g. genuinely external, non-Pydantic types) or is not a `BaseModel` subclass
 - Allows usages suppressed with `# ignore`
 
 **Configuration:**
 - `source_roots`: tuple of source root directories used to resolve imported modules to files (default: `(".",)`)
-- `extra_sys_path`: tuple of additional directories searched when resolving imports of installed packages, e.g. the linted project's `.venv/lib/python3.12/site-packages` — needed when running as an isolated pre-commit hook, since the hook's own environment won't otherwise see the project's dependencies (default: `()`)
+- `extra_sys_path`: tuple of additional directories searched when resolving imports of installed packages, e.g. the linted project's `.venv/lib/python3.12/site-packages` — needed because the native binary can't see a Python environment (default: `()`; the `PYTHONPATH` entries are searched as well)
 
 **Example:**
 ```json
@@ -1029,9 +1034,6 @@ Extracts environment variables from GitHub Actions workflow files and generates 
 - Filters out GitHub secrets and dynamic values
 - Maintains existing `.env.example` entries
 - Supports custom variable name exclusions
-
-**Requirements:**
-- PyYAML (install with `pip install any-hook[workflow-env-to-example]`)
 
 **Example:**
 ```yaml
@@ -1143,18 +1145,22 @@ repos:
 
 ## How It Works
 
-1. **File Parsing**: Uses `libcst` to parse Python files into concrete syntax trees (CST)
-2. **Transformation**: Applies configured modifiers to the CST
-3. **Validation**: Checks for violations and reports them
-4. **Output**: Writes transformed code back to files or reports errors
-5. **Exit Code**: Returns non-zero if any modifier reports violations
+1. **Configuration**: `--modifiers` is parsed and wrapped in one Agito (see [agito](#agito)); `--convert_to_agito false` keeps every modifier separate
+2. **Parsing**: Files are read once, with line endings normalised to `\n`. Detectors use tree-sitter; fixers use ruff's parser, so a syntax error is reported before anything runs
+3. **Detection and generation**: Detectors and generators run first and print `path:line: message` for each violation
+4. **Fixing**: Fixers edit the source text and nothing is written until every fixer has succeeded; an error leaves all files untouched
+5. **Exit Code**: `0` when nothing was reported or changed, `1` when a violation was reported or a file was modified, `2` for invalid configuration or an error
 
 ## Development
 
 ### Running Tests
 
 ```bash
-# Run all tests
+# Lint and unit-test the Rust code
+cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path rust/Cargo.toml
+
+# Run the command line tests against the installed binary
 uv run pytest
 
 # Run specific modifier tests
@@ -1166,28 +1172,25 @@ uv run pytest tests/modifiers/test_model_validator_return_check.py
 
 ```
 any-hook/
-├── any_hook/
-│   ├── __init__.py
-│   ├── __main__.py          # CLI entry point
-│   └── files_modifiers/
-│       ├── _modifier.py     # Base modifier class
-│       ├── object_to_any.py
-│       ├── local_imports.py
-│       ├── pydantic_v1_to_v2.py
-│       ├── workflow_env_to_example.py
-│       └── tests/
-├── pyproject.toml
+├── rust/
+│   ├── Cargo.toml
+│   └── src/
+│       ├── cli.rs            # Command line entry point
+│       ├── detectors/        # One file per detector (tree-sitter)
+│       ├── fixing/           # Fixers and generators (ruff parser)
+│       │   ├── fixers/
+│       │   └── generators/
+│       ├── modifiers/        # Agito planning and execution
+│       └── post_edit.rs      # `--post-edit` mode
+├── tests/                    # Command line tests that run the binary
+├── docs/
+├── pyproject.toml            # Builds the binary into a wheel with maturin
 └── README.md
 ```
 
 ## Contributing
 
-Contributions are welcome! To add a new modifier:
-
-1. Create a new file in `any_hook/files_modifiers/`
-2. Implement the `Modifier` base class
-3. Add tests in `any_hook/files_modifiers/tests/`
-4. Register the modifier in `any_hook/files_modifiers/__init__.py`
+To add a detector, implement it in `rust/src/detectors/` and register it in `rust/src/detectors/mod.rs`. To add a fixer or a generator, implement it in `rust/src/fixing/fixers/` or `rust/src/fixing/generators/` and register it in the tables of `rust/src/modifiers/plan.rs`. Then add a test file in `tests/modifiers/` that runs it through `CliModifier` and a section with the modifier's name in this README (a test keeps the sections in sync with `any-hook --list-modifiers`).
 
 ## License
 

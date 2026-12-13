@@ -1,13 +1,13 @@
-import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.typing_to_builtin import TypingToBuiltin
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+TypingToBuiltin = partial(CliModifier, type="typing-to-builtin")
 
 
 class TestTypingToBuiltin(TransformerTestCase):
@@ -144,9 +144,8 @@ class TestTypingToBuiltin(TransformerTestCase):
 
         modifier = TypingToBuiltin()
         file_data = FileData(
-            path=None,
+            path=Path("test.py"),
             content="x = 5",
-            module=parse_module("x = 5"),
         )
         assert modifier.modify([file_data]) is False
 
@@ -160,7 +159,6 @@ class TestTypingToBuiltin(TransformerTestCase):
             file_data = FileData(
                 path=test_file,
                 content=code,
-                module=parse_module(code),
             )
             assert modifier.modify([file_data]) is True
 
@@ -190,7 +188,5 @@ class TestTypingToBuiltin(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return TypingToBuiltin().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return TypingToBuiltin()

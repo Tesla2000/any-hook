@@ -6,12 +6,6 @@ Type: ``mark-any``
 Detects and reports usages of ``Any`` in type annotations, without modifying files. Unlike
 ``AnyToObject``, this modifier only flags violations for review rather than rewriting them.
 
-.. autoclass:: any_hook.files_modifiers.mark_any.MarkAny
-   :members:
-   :undoc-members:
-   :show-inheritance:
-   :inherited-members:
-
 Configuration Parameters
 ------------------------
 
@@ -41,15 +35,6 @@ With custom ignore pattern:
        hooks:
          - id: mark-any
            args: ['--ignore-pattern=#\\s*noqa']
-
-Or programmatically:
-
-.. code-block:: python
-
-   from any_hook.files_modifiers.mark_any import MarkAny
-
-   modifier = MarkAny(ignore_pattern=r"#\s*skip")
-   # Use modifier.modify(file_data_list)
 
 Suppressing Warnings
 --------------------

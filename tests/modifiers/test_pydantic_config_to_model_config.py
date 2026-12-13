@@ -1,17 +1,18 @@
-import re
+import subprocess
 import tempfile
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
-import libcst
 import pytest
-from libcst import CSTTransformer
 
-from any_hook import FileData
-from any_hook.files_modifiers.pydantic_config_to_model_config import (
-    PydanticConfigToModelConfig,
-)
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+PydanticConfigToModelConfig = partial(
+    CliModifier, type="pydantic-config-to-model-config"
+)
 
 
 class TestPydanticConfigToModelConfig(TransformerTestCase):
@@ -306,7 +307,7 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
                 model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(frozen=False)
                 name: str
         """).lstrip()
-        with pytest.raises(ValueError):
+        with pytest.raises(subprocess.CalledProcessError):
             self._assert_transformation(code, code)
 
     def test_inline_kwargs_model_config_assign_no_annotation_gets_upgraded(
@@ -378,10 +379,9 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
             class User(BaseModel, extra="forbid"):
                 model_config = "invalid"
         """).lstrip()
-        module = libcst.parse_module(code)
-        with pytest.raises(ValueError) as exc_info:
-            module.visit(self._create_transformer())
-        assert "extra" in str(exc_info.value)
+        with pytest.raises(subprocess.CalledProcessError) as exc_info:
+            self._transform(code)
+        assert "extra" in exc_info.value.stderr
 
     def test_assign_with_multiple_targets_no_model_config(self):
         code = dedent("""
@@ -468,10 +468,9 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
             class User(BaseModel, extra="forbid"):
                 model_config = "not_a_call"
         """).lstrip()
-        module = libcst.parse_module(code)
-        with pytest.raises(ValueError) as exc_info:
-            module.visit(self._create_transformer())
-        assert "extra" in str(exc_info.value)
+        with pytest.raises(subprocess.CalledProcessError) as exc_info:
+            self._transform(code)
+        assert "extra" in exc_info.value.stderr
 
     def test_nested_class_inner_class_not_transformed(self):
         code = dedent("""
@@ -512,9 +511,9 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
             class User(BaseModel, frozen=True):
                 model_config = ConfigDict(frozen=False)
         """).lstrip()
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(subprocess.CalledProcessError) as exc_info:
             self._assert_transformation(code, code)
-        assert "frozen" in str(exc_info.value)
+        assert "frozen" in exc_info.value.stderr
 
     def test_class_with_bases_stripped(self):
         code = dedent("""
@@ -715,10 +714,9 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
             class User(BaseModel, frozen=True):
                 model_config = some_dict
         """).lstrip()
-        module = libcst.parse_module(code)
-        with pytest.raises(ValueError) as exc_info:
-            module.visit(self._create_transformer())
-        assert "frozen" in str(exc_info.value)
+        with pytest.raises(subprocess.CalledProcessError) as exc_info:
+            self._transform(code)
+        assert "frozen" in exc_info.value.stderr
 
     def test_merge_inline_args_into_model_config_assign(self):
         code = dedent("""
@@ -735,10 +733,8 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return PydanticConfigToModelConfig().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return PydanticConfigToModelConfig()
 
     def test_merge_inline_with_compound_statement_in_body(self):
         code = dedent("""
@@ -1000,10 +996,9 @@ class TestPydanticConfigToModelConfig(TransformerTestCase):
             class User(BaseModel, **kwargs):
                 model_config = some_dict
         """).lstrip()
-        module = libcst.parse_module(code)
-        with pytest.raises(ValueError) as exc_info:
-            module.visit(self._create_transformer())
-        assert "kwargs" in str(exc_info.value).lower()
+        with pytest.raises(subprocess.CalledProcessError) as exc_info:
+            self._transform(code)
+        assert "kwargs" in exc_info.value.stderr.lower()
 
 
 class TestPydanticConfigModifyFile:
@@ -1016,7 +1011,6 @@ class TestPydanticConfigModifyFile:
         file_data = FileData(
             path=Path("test.py"),
             content=code,
-            module=libcst.parse_module(code),
         )
         modifier = PydanticConfigToModelConfig()
         result = modifier.modify([file_data])
@@ -1035,7 +1029,6 @@ class TestPydanticConfigModifyFile:
         file_data = FileData(
             path=test_file,
             content=code,
-            module=libcst.parse_module(code),
         )
         modifier = PydanticConfigToModelConfig()
         result = modifier.modify([file_data])
@@ -1054,7 +1047,6 @@ class TestPydanticConfigModifyFile:
         file_data = FileData(
             path=test_file,
             content=code,
-            module=libcst.parse_module(code),
         )
         modifier = PydanticConfigToModelConfig()
         result = modifier.modify([file_data])
@@ -1119,10 +1111,8 @@ class TestNonConfigDictKeywordsPreserved(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return PydanticConfigToModelConfig().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return PydanticConfigToModelConfig()
 
 
 class TestPydanticConfigStripKeywords(TransformerTestCase):
@@ -1203,10 +1193,8 @@ class TestPydanticConfigStripKeywords(TransformerTestCase):
         """).lstrip()
         self._assert_no_transformation(code)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return PydanticConfigToModelConfig().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return PydanticConfigToModelConfig()
 
 
 class TestPydanticConfigStatements(TransformerTestCase):
@@ -1228,10 +1216,8 @@ class TestPydanticConfigStatements(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return PydanticConfigToModelConfig().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return PydanticConfigToModelConfig()
 
 
 class TestPydanticConfigImportHandling(TransformerTestCase):
@@ -1270,10 +1256,8 @@ class TestPydanticConfigImportHandling(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return PydanticConfigToModelConfig().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return PydanticConfigToModelConfig()
 
 
 class TestPydanticConfigConflictIntegration:
@@ -1291,10 +1275,10 @@ class TestPydanticConfigConflictIntegration:
             f.write(code)
             tmp_path = Path(f.name)
         try:
-            file_data = FileData(tmp_path, code, libcst.parse_module(code))
-            with pytest.raises(ValueError) as exc_info:
+            file_data = FileData(tmp_path, code)
+            with pytest.raises(subprocess.CalledProcessError) as exc_info:
                 PydanticConfigToModelConfig().modify([file_data])
-            assert "frozen" in str(exc_info.value)
+            assert "frozen" in exc_info.value.stderr
             assert tmp_path.read_text() == code
         finally:
             tmp_path.unlink(missing_ok=True)

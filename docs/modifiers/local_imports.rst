@@ -6,12 +6,6 @@ Type: ``local-imports``
 Detects and reports import statements that appear inside function or class definitions rather than
 at module level. Local imports can hide dependencies and make code harder to maintain.
 
-.. autoclass:: any_hook.files_modifiers.local_imports.LocalImports
-   :members:
-   :undoc-members:
-   :show-inheritance:
-   :inherited-members:
-
 Configuration Parameters
 ------------------------
 
@@ -42,19 +36,10 @@ With custom ignore pattern:
          - id: local-imports
            args: ['--ignore-pattern=#\\s*noqa']
 
-Or programmatically:
-
-.. code-block:: python
-
-   from any_hook.files_modifiers.local_imports import LocalImports
-
-   modifier = LocalImports(ignore_pattern=r"#\s*skip")
-   # Use modifier.modify(file_data_list)
-
 Suppressing Warnings
 --------------------
 
-Add a comment matching the ignore pattern on the same line as the import:
+Add a comment matching the ignore pattern on any line of the import:
 
 .. code-block:: python
 

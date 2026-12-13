@@ -1,11 +1,13 @@
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
+from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
-from any_hook import FileData
-from any_hook.files_modifiers.test_if_checker import TestIfChecker
+TestIfChecker = partial(CliModifier, type="test-if-checker")
 
 
 class TestTestIfChecker:
@@ -19,9 +21,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -35,9 +35,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "module.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -52,9 +50,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -69,9 +65,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -87,9 +81,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -104,9 +96,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -121,9 +111,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -139,9 +127,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -155,9 +141,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -171,9 +155,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -188,9 +170,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -203,9 +183,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -218,9 +196,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -235,9 +211,7 @@ class TestTestIfChecker:
             tmppath = Path(tmpdir) / "tests" / "test_file.py"
             tmppath.parent.mkdir(parents=True)
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -252,9 +226,7 @@ class TestTestIfChecker:
             tmppath = Path(tmpdir) / "checks" / "test_file.py"
             tmppath.parent.mkdir(parents=True)
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -269,9 +241,7 @@ class TestTestIfChecker:
             tmppath = Path(tmpdir) / "tests" / "test_file.py"
             tmppath.parent.mkdir(parents=True)
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -286,9 +256,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -304,9 +272,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -319,9 +285,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -336,9 +300,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -352,9 +314,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -368,9 +328,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -388,30 +346,27 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
-    def test_output_format(self, capsys):
+    def test_output_format(self):
         code = dedent("""
             def test_something():
                 if condition:
                     assert True
         """).lstrip()
-        modifier = TestIfChecker()
+        recorder = RecordingOutput()
+        modifier = TestIfChecker(outputs=(recorder,))
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             modifier.modify([file_data])
-            captured = capsys.readouterr()
-            assert "test_file.py:" in captured.out
-            assert "test_something" in captured.out
-            assert "conditional logic" in captured.out
+            output = "\n".join(recorder.messages)
+            assert "test_file.py:" in output
+            assert "test_something" in output
+            assert "conditional logic" in output
 
     def test_multiple_ifs_in_same_function(self):
         code = dedent("""
@@ -425,9 +380,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -445,9 +398,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -461,9 +412,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -481,9 +430,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -499,9 +446,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -511,9 +456,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -528,9 +471,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -545,9 +486,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -563,9 +502,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -580,9 +517,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -596,9 +531,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "module.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -615,9 +548,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -632,9 +563,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -649,9 +578,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -670,9 +597,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -690,9 +615,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -709,9 +632,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -732,9 +653,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -749,9 +668,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -765,9 +682,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -782,9 +697,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -799,9 +712,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -815,9 +726,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is False
 
@@ -832,9 +741,7 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True
 
@@ -849,8 +756,6 @@ class TestTestIfChecker:
         with TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir) / "test_file.py"
             tmppath.write_text(code)
-            file_data = FileData(
-                path=tmppath, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=tmppath, content=code)
             result = modifier.modify([file_data])
             assert result is True

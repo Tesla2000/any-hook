@@ -1,13 +1,14 @@
 import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.mark_any import MarkAny
 from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+MarkAny = partial(CliModifier, type="mark-any")
 
 
 class TestMarkAny:
@@ -53,9 +54,7 @@ class TestMarkAny:
         with TemporaryDirectory() as tmpdir:
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert MarkAny().modify([file_data]) is True
             assert test_file.read_text() == code
 
@@ -83,9 +82,7 @@ class TestMarkAny:
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
             modifier = MarkAny(excluded_paths=(str(test_file),))
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def test_included_path_not_matching(self):
@@ -94,9 +91,7 @@ class TestMarkAny:
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
             modifier = MarkAny(included_paths=("other/*",))
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             assert not modifier.modify([file_data])
 
     def test_excluded_lines_filters_specific_violation(self):
@@ -105,9 +100,7 @@ class TestMarkAny:
             test_file = Path(tmpdir) / "test.py"
             test_file.write_text(code)
             recorder = RecordingOutput()
-            file_data = FileData(
-                path=test_file, content=code, module=parse_module(code)
-            )
+            file_data = FileData(path=test_file, content=code)
             modifier = MarkAny(
                 excluded_lines=(f"{test_file}:2",), outputs=(recorder,)
             )
@@ -118,22 +111,18 @@ class TestMarkAny:
     def test_output_includes_line_number(self):
         code = "from typing import Any\nx: Any = 5\n"
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         MarkAny(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:\d+: Any usage detected", recorder.messages[0]
         )
 
     def _check_code(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return MarkAny().modify([file_data])
 
-    def _check_code_with_modifier(self, code: str, modifier: MarkAny) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+    def _check_code_with_modifier(
+        self, code: str, modifier: CliModifier
+    ) -> bool:
+        file_data = FileData(path=Path("test.py"), content=code)
         return modifier.modify([file_data])
