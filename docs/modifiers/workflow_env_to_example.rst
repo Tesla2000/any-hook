@@ -6,12 +6,6 @@ Type: ``workflow-env-to-example``
 Extracts environment variables from GitHub Actions workflow files (or similar YAML configs) and
 maintains a ``.env.example`` file with all discovered variables.
 
-.. autoclass:: any_hook.files_modifiers.workflow_env_to_example.WorkflowEnvToExample
-   :members:
-   :undoc-members:
-   :show-inheritance:
-   :inherited-members:
-
 Configuration Parameters
 ------------------------
 
@@ -55,23 +49,6 @@ With ignored variables:
            args:
              - '--workflow-paths=.github/workflows/test.yml'
              - '--ignored-names=GITHUB_TOKEN,CI'
-
-Or programmatically:
-
-.. code-block:: python
-
-   from pathlib import Path
-   from any_hook.files_modifiers.workflow_env_to_example import WorkflowEnvToExample
-
-   modifier = WorkflowEnvToExample(
-       workflow_paths=(
-           Path(".github/workflows/test.yml"),
-           Path(".github/workflows/deploy.yml"),
-       ),
-       output_path=Path(".env.example"),
-       ignored_names=("GITHUB_TOKEN", "CI")
-   )
-   # Use modifier.modify(file_data_list)
 
 How It Works
 ------------

@@ -1,14 +1,12 @@
 from pathlib import Path
 
-from libcst import parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.output import RecordingOutput
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+from tests.modifiers._recording_output import RecordingOutput
 
 
 def _make_file(name: str, code: str) -> FileData:
-    return FileData(path=Path(name), content=code, module=parse_module(code))
+    return FileData(path=Path(name), content=code)
 
 
 class TestAllFilesProcessed:
@@ -20,7 +18,7 @@ class TestAllFilesProcessed:
             _make_file("c.py", "x = 1\n"),
         )
         recorder = RecordingOutput()
-        CliDetector(
+        CliModifier(
             type="forbidden-functions",
             forbidden_functions=(hasattr.__name__,),
             outputs=(recorder,),

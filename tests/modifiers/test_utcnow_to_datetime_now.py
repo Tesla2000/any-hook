@@ -1,15 +1,13 @@
-import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.utcnow_to_datetime_now import (
-    UtcNowToDatetimeNow,
-)
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+UtcNowToDatetimeNow = partial(CliModifier, type="utcnow-to-datetime-now")
 
 
 class TestUtcNowToDatetimeNow(TransformerTestCase):
@@ -199,13 +197,7 @@ class TestUtcNowToDatetimeNow(TransformerTestCase):
             now = datetime.datetime.now(datetime.UTC)
         """).lstrip()
         self._assert_transformation(code, expected)
-        module = parse_module(code)
-        result = module.visit(
-            UtcNowToDatetimeNow().create_transformer(
-                re.compile(r"#\s*ignore", re.IGNORECASE)
-            )
-        )
-        assert "from datetime import" not in result.code
+        assert "from datetime import" not in self._transform(code)
 
     def test_module_style_multiple_occurrences(self):
         code = dedent("""
@@ -242,9 +234,8 @@ class TestUtcNowToDatetimeNow(TransformerTestCase):
 
         modifier = UtcNowToDatetimeNow()
         file_data = FileData(
-            path=None,
+            path=Path("test.py"),
             content="x = 5",
-            module=parse_module("x = 5"),
         )
         assert modifier.modify([file_data]) is False
 
@@ -389,7 +380,6 @@ class TestUtcNowToDatetimeNow(TransformerTestCase):
             file_data = FileData(
                 path=test_file,
                 content=code,
-                module=parse_module(code),
             )
             assert modifier.modify([file_data]) is True
 
@@ -411,7 +401,5 @@ class TestUtcNowToDatetimeNow(TransformerTestCase):
         """).lstrip()
         self._assert_no_transformation(code)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return UtcNowToDatetimeNow().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return UtcNowToDatetimeNow()

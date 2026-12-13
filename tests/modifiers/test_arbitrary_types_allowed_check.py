@@ -3,14 +3,12 @@ from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
 ArbitraryTypesAllowedCheck = partial(
-    CliDetector, type="arbitrary-types-allowed-check"
+    CliModifier, type="arbitrary-types-allowed-check"
 )
 
 
@@ -99,9 +97,7 @@ class TestArbitraryTypesAllowedCheck(TransformerTestCase):
                 model_config = ConfigDict(arbitrary_types_allowed=True)
         """).lstrip()
         modifier = ArbitraryTypesAllowedCheck(excluded_paths=["test.py"])
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         assert not modifier.modify([file_data])
 
     def test_other_config_kwarg_not_called_config_dict_no_violation(self):
@@ -133,16 +129,12 @@ class TestArbitraryTypesAllowedCheck(TransformerTestCase):
                 model_config = ConfigDict(arbitrary_types_allowed=True)
         """).lstrip()
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         ArbitraryTypesAllowedCheck(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:\d+: arbitrary_types_allowed", recorder.messages[0]
         )
 
     def _check(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return ArbitraryTypesAllowedCheck().modify([file_data])

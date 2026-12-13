@@ -1,24 +1,19 @@
-import subprocess
 from pathlib import Path
 
-from any_hook.files_modifiers._modifier_type import BaseModifierType
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
 
 _README = Path(__file__).parent.parent / "README.md"
 
 
 class TestReadme:
-    def test_all_modifiers_have_readme_section(self):
+    def test_all_modifiers_have_readme_section(self) -> None:
         headings = {
             line.lstrip("# ").strip()
             for line in _README.read_text().splitlines()
             if line.startswith("### ")
         }
-        detectors = subprocess.run(
-            (CliDetector.EXECUTABLE, "--list-detectors"),
-            capture_output=True,
-            text=True,
-            check=True,
+        modifiers = CliModifier.run_cli(
+            ("--list-modifiers",)
         ).stdout.splitlines()
-        assert detectors
-        assert {*BaseModifierType, *detectors} <= headings
+        assert modifiers
+        assert set(modifiers) <= headings

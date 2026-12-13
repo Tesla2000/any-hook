@@ -1,69 +1,69 @@
-import os
 import subprocess
+from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from textwrap import dedent
-from unittest.mock import patch
 
-import libcst as cst
 import pytest
 
-from any_hook import FileData
-from any_hook.files_modifiers.generate_stubs import GenerateStubs
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._fake_stubgen import FakeStubgen
+from tests.modifiers._file_data import FileData
 
-_MODULE = f"{GenerateStubs.__module__}.subprocess.run"
+GenerateStubs = partial(CliModifier, type="generate-stubs")
+
+_SOURCE_DIRECTORY = Path("src")
+_STUB_EXTENSION = ".pyi"
+_MODIFIED_EXIT_CODE = 1
+_ERROR_EXIT_CODE = 2
 
 
 def _make_file_data(path: Path) -> FileData:
-    content = "pass\n"
-    return FileData(
-        path=path, content=content, module=cst.parse_module(content)
-    )
+    return FileData(path=path, content="pass\n")
 
 
 @pytest.fixture
-def transform_files():
-    orig_dir = os.getcwd()
-    with TemporaryDirectory() as tmpdir:
-        os.chdir(tmpdir)
-
-        def run(stubs: dict[str, str], target: str) -> str:
-            output_dir = Path(tmpdir) / "out"
-            for name, content in stubs.items():
-                source = Path("src") / Path(name).with_suffix(".py")
-                source.parent.mkdir(parents=True, exist_ok=True)
-                source.write_text(content)
-
-            def write_stubs(*_: object, **__: object) -> None:
-                for stub_name, stub_content in stubs.items():
-                    stub_path = output_dir / "src" / stub_name
-                    stub_path.parent.mkdir(parents=True, exist_ok=True)
-                    stub_path.write_text(stub_content)
-
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-            with patch.object(
-                subprocess, subprocess.run.__name__, side_effect=write_stubs
-            ):
-                modifier.modify(
-                    [
-                        _make_file_data(
-                            Path("src") / Path(name).with_suffix(".py")
-                        )
-                        for name in stubs
-                    ]
-                )
-            return (output_dir / "src" / target).read_text()
-
-        try:
-            yield run
-        finally:
-            os.chdir(orig_dir)
+def project(tmp_path: Path) -> Path:
+    root = tmp_path / "project"
+    root.mkdir()
+    return root
 
 
 @pytest.fixture
-def transform(transform_files):
+def stubgen(tmp_path: Path) -> FakeStubgen:
+    return FakeStubgen.install(tmp_path / "stubgen")
+
+
+@pytest.fixture
+def transform_files(project: Path, stubgen: FakeStubgen) -> Callable[..., str]:
+    def run(
+        stubs: Mapping[str, str],
+        target: str,
+        sources: Mapping[str, str] | None = None,
+    ) -> str:
+        output_dir = project / "out"
+        files = []
+        for name, content in stubs.items():
+            source = _SOURCE_DIRECTORY / Path(name).with_suffix(".py")
+            (project / source).parent.mkdir(parents=True, exist_ok=True)
+            (project / source).write_text((sources or stubs)[name])
+            files.append(_make_file_data(source))
+        stubgen.write_stubs(
+            {
+                str(_SOURCE_DIRECTORY / name): content
+                for name, content in stubs.items()
+            }
+        )
+        GenerateStubs(
+            directories=(_SOURCE_DIRECTORY,), output_dir=output_dir
+        ).modify(files, project=project, environment=stubgen.environment())
+        return (output_dir / _SOURCE_DIRECTORY / target).read_text()
+
+    return run
+
+
+@pytest.fixture
+def transform(transform_files: Callable[..., str]) -> Callable[[str], str]:
     def run(code: str) -> str:
         return transform_files({"test.pyi": code}, "test.pyi")
 
@@ -450,42 +450,51 @@ class TestPydanticStubTransformer:
 
 class TestGenerateStubs:
     @pytest.fixture(autouse=True)
-    def _chdir_to_tmpdir(self):
-        orig_dir = os.getcwd()
-        with TemporaryDirectory() as tmpdir:
-            os.chdir(tmpdir)
-            yield
-        os.chdir(orig_dir)
+    def _environment(self, project: Path, stubgen: FakeStubgen) -> None:
+        self._project = project
+        self._stubgen = stubgen
+        self._output_dir = project / "out"
 
     def _write_source(self, rel_path: str, content: str = "pass\n") -> None:
-        p = Path(rel_path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(content)
+        path = self._project / rel_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def _write_stub(self, rel_path: str, content: str) -> Path:
+        path = self._output_dir / rel_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        return path
+
+    def _modify(self, modifier: CliModifier, *sources: str) -> bool:
+        return modifier.modify(
+            [_make_file_data(Path(source)) for source in sources],
+            project=self._project,
+            environment=self._stubgen.environment(),
+        )
+
+    def _modifier(self, *directories: str) -> CliModifier:
+        return GenerateStubs(
+            directories=tuple(map(Path, directories or ("src",))),
+            output_dir=self._output_dir,
+        )
 
     def test_runs_stubgen_with_matched_files(self):
         self._write_source("src/user.py")
-        with patch(_MODULE) as mock_run, TemporaryDirectory() as tmpdir:
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=Path(tmpdir)
-            )
-            modifier.modify([_make_file_data(Path("src/user.py"))])
-            mock_run.assert_called_once_with(
-                ["stubgen", "-o", tmpdir, "src/user.py"],
-                check=True,
-            )
+        self._modify(self._modifier(), "src/user.py")
+        assert self._stubgen.calls() == [
+            ["-o", str(self._output_dir), "src/user.py"]
+        ]
 
     def test_skips_files_not_in_directories(self):
-        with patch(_MODULE) as mock_run:
-            modifier = GenerateStubs(directories=(Path("src"),))
-            result = modifier.modify([_make_file_data(Path("other/user.py"))])
-        mock_run.assert_not_called()
+        self._write_source("other/user.py")
+        result = self._modify(self._modifier(), "other/user.py")
+        assert not self._stubgen.calls()
         assert not result
 
     def test_returns_false_when_no_matching_files(self):
-        modifier = GenerateStubs(directories=(Path("src"),))
-        with patch(_MODULE) as mock_run:
-            result = modifier.modify([])
-        mock_run.assert_not_called()
+        result = self._modify(self._modifier())
+        assert not self._stubgen.calls()
         assert not result
 
     def test_returns_true_when_stub_created(self):
@@ -497,40 +506,17 @@ class TestGenerateStubs:
                 name: str
         """),
         )
-        with TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir)
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-
-            def create_stub(*_, **__):
-                stub_dir = output_dir / "src"
-                stub_dir.mkdir(parents=True, exist_ok=True)
-                (stub_dir / "user.pyi").write_text(dedent("""\
+        self._stubgen.write_stubs({"src/user.pyi": dedent("""\
                     from pydantic import BaseModel
                     class User(BaseModel):
                         name: str
-                """))
-
-            with patch(_MODULE, side_effect=create_stub):
-                result = modifier.modify(
-                    [_make_file_data(Path("src/user.py"))]
-                )
-        assert result
+                """)})
+        assert self._modify(self._modifier(), "src/user.py")
 
     def test_returns_false_when_stub_unchanged(self):
         self._write_source("src/foo.py", "class Foo:\n    pass\n")
-        with TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir)
-            stub_dir = output_dir / "src"
-            stub_dir.mkdir()
-            (stub_dir / "foo.pyi").write_text("class Foo:\n    pass\n")
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-            with patch(_MODULE):
-                result = modifier.modify([_make_file_data(Path("src/foo.py"))])
-        assert not result
+        self._write_stub("src/foo.pyi", "class Foo:\n    pass\n")
+        assert not self._modify(self._modifier(), "src/foo.py")
 
     def test_post_processes_pydantic_stub(self):
         self._write_source(
@@ -541,23 +527,17 @@ class TestGenerateStubs:
                 name: str
         """),
         )
-        with TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir)
-            stub_dir = output_dir / "src"
-            stub_dir.mkdir()
-            stub_file = stub_dir / "model.pyi"
-            stub_file.write_text(dedent("""\
+        stub_file = self._write_stub(
+            "src/model.pyi",
+            dedent("""\
                 from pydantic import BaseModel
                 class User(BaseModel):
                     name: str
                     def __init__(self, **data) -> None: ...
-            """))
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-            with patch(_MODULE):
-                modifier.modify([_make_file_data(Path("src/model.py"))])
-            result = stub_file.read_text()
+            """),
+        )
+        self._modify(self._modifier(), "src/model.py")
+        result = stub_file.read_text()
         assert "def __init__(self, *, name: str) -> None: ..." in result
         assert "**data" not in result
 
@@ -571,27 +551,20 @@ class TestGenerateStubs:
                 age: int = 30
         """),
         )
-        with TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir)
-            stub_dir = output_dir / "src"
-            stub_dir.mkdir()
-            stub_file = stub_dir / "model.pyi"
-            stub_file.write_text(dedent("""\
+        stub_file = self._write_stub(
+            "src/model.pyi",
+            dedent("""\
                 from pydantic import BaseModel
                 class User(BaseModel):
                     name: str
                     age: int
                     def __init__(self, **data) -> None: ...
-            """))
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-            with patch(_MODULE):
-                modifier.modify([_make_file_data(Path("src/model.py"))])
-            result = stub_file.read_text()
+            """),
+        )
+        self._modify(self._modifier(), "src/model.py")
         assert (
             "def __init__(self, *, name: str, age: int = ...) -> None: ..."
-            in result
+            in stub_file.read_text()
         )
 
     def test_returns_true_when_stub_post_processed(self):
@@ -603,43 +576,30 @@ class TestGenerateStubs:
                 name: str
         """),
         )
-        with TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir)
-            stub_dir = output_dir / "src"
-            stub_dir.mkdir()
-            (stub_dir / "model.pyi").write_text(dedent("""\
+        self._write_stub(
+            "src/model.pyi",
+            dedent("""\
                 from pydantic import BaseModel
                 class User(BaseModel):
                     name: str
                     def __init__(self, **data) -> None: ...
-            """))
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-            with patch(_MODULE):
-                result = modifier.modify(
-                    [_make_file_data(Path("src/model.py"))]
-                )
-        assert result
+            """),
+        )
+        assert self._modify(self._modifier(), "src/model.py")
 
     def test_multiple_directories_filter(self):
-        self._write_source("src/a.py")
-        self._write_source("lib/b.py")
-        with patch(_MODULE) as mock_run, TemporaryDirectory() as tmpdir:
-            modifier = GenerateStubs(
-                directories=(Path("src"), Path("lib")), output_dir=Path(tmpdir)
-            )
-            modifier.modify(
-                [
-                    _make_file_data(Path("src/a.py")),
-                    _make_file_data(Path("lib/b.py")),
-                    _make_file_data(Path("tests/c.py")),
-                ]
-            )
-        args = mock_run.call_args[0][0]
-        assert "src/a.py" in args
-        assert "lib/b.py" in args
-        assert "tests/c.py" not in args
+        for name in ("src/a.py", "lib/b.py", "tests/c.py"):
+            self._write_source(name)
+        self._modify(
+            self._modifier("src", "lib"),
+            "src/a.py",
+            "lib/b.py",
+            "tests/c.py",
+        )
+        arguments = self._stubgen.calls()[0]
+        assert "src/a.py" in arguments
+        assert "lib/b.py" in arguments
+        assert "tests/c.py" not in arguments
 
     def test_cross_file_registry_used_during_post_processing(self):
         self._write_source(
@@ -658,29 +618,26 @@ class TestGenerateStubs:
                 name: str
         """),
         )
-        with TemporaryDirectory() as tmpdir:
-            output_dir = Path(tmpdir)
-            stub_dir = output_dir / "src"
-            stub_dir.mkdir()
-            (stub_dir / "base.pyi").write_text(dedent("""\
+        self._write_stub(
+            "src/base.pyi",
+            dedent("""\
                 from pydantic import BaseModel
                 class Base(BaseModel):
                     id: int
-            """))
-            user_file = stub_dir / "user.pyi"
-            user_file.write_text(dedent("""\
+            """),
+        )
+        user_file = self._write_stub(
+            "src/user.pyi",
+            dedent("""\
                 from src.base import Base
                 class User(Base):
                     name: str
-            """))
-            modifier = GenerateStubs(
-                directories=(Path("src"),), output_dir=output_dir
-            )
-            with patch(_MODULE):
-                modifier.modify([_make_file_data(Path("src/user.py"))])
-            result = user_file.read_text()
+            """),
+        )
+        self._modify(self._modifier(), "src/user.py")
         assert (
-            "def __init__(self, *, id: int, name: str) -> None: ..." in result
+            "def __init__(self, *, id: int, name: str) -> None: ..."
+            in user_file.read_text()
         )
 
     def test_import_star_ignored(self, transform):
@@ -1006,12 +963,15 @@ class TestGenerateStubs:
         assert "__init__" in result
         assert "items: list" in result
 
-    def test_alias_name_not_cst_name(self, transform):
+    def test_alias_name_not_cst_name(self, transform_files):
         code = dedent("""\
             from pydantic import BaseModel as *
         """)
-        with pytest.raises(cst.ParserSyntaxError):
-            transform(code)
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            transform_files(
+                {"test.pyi": code}, "test.pyi", {"test.pyi": "pass\n"}
+            )
+        assert "test.pyi" in error.value.stderr
 
     def test_relative_import_with_package(self, transform_files):
         stubs = {

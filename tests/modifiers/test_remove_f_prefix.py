@@ -1,12 +1,12 @@
-import re
 import tempfile
+from functools import partial
 from pathlib import Path
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.remove_f_prefix import RemoveFPrefix
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+RemoveFPrefix = partial(CliModifier, type="remove-f-prefix")
 
 
 class TestRemoveFPrefix(TransformerTestCase):
@@ -78,9 +78,8 @@ class TestRemoveFPrefix(TransformerTestCase):
 
         modifier = RemoveFPrefix()
         file_data = FileData(
-            path=None,
+            path=Path("test.py"),
             content='x = "hello"',
-            module=parse_module('x = "hello"'),
         )
         assert modifier.modify([file_data]) is False
 
@@ -93,7 +92,6 @@ class TestRemoveFPrefix(TransformerTestCase):
             file_data = FileData(
                 path=test_file,
                 content="x = f'hello'",
-                module=parse_module("x = f'hello'"),
             )
             assert modifier.modify([file_data]) is True
             assert test_file.read_text() == "x = 'hello'"
@@ -102,7 +100,5 @@ class TestRemoveFPrefix(TransformerTestCase):
         code = 'x = f"hello"  # ignore'
         self._assert_no_transformation(code)
 
-    def _create_transformer(self) -> CSTTransformer:
-        return RemoveFPrefix().create_transformer(
-            re.compile(r"#\s*ignore", re.IGNORECASE)
-        )
+    def _modifier(self) -> CliModifier:
+        return RemoveFPrefix()

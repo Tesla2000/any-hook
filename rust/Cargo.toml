@@ -1,22 +1,29 @@
 [package]
-name = "any-hook-detectors"
+name = "any-hook"
 version = "0.0.0"
-edition = "2021"
-rust-version = "1.90"
-description = "Native detectors of any-hook"
+edition = "2024"
+rust-version = "1.98"
+description = "Group of pre-commit hooks of various purposes"
 license = "MIT"
 publish = false
 
 [lib]
-name = "any_hook_detectors"
+name = "any_hook"
 path = "src/lib.rs"
 
 [[bin]]
-name = "any-hook-detectors"
+name = "any-hook"
 path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0.105"
+fancy-regex = "0.16"
+rayon = "1"
+ruff_python_ast = "=0.0.23"
+ruff_python_parser = "=0.0.23"
+ruff_source_file = "=0.0.23"
+ruff_text_size = "=0.0.23"
+yaml-rust2 = "0.10"
 clap = { version = "4.6.10", features = ["derive"] }
 regex = "1.13.2"
 serde = { version = "1.0.229", features = ["derive"] }

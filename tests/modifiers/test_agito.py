@@ -1,18 +1,17 @@
+from functools import partial
 from pathlib import Path
 
 import pytest
-from libcst import parse_module
 
-from any_hook import FileData
-from any_hook.files_modifiers.agito import Agito
-from any_hook.files_modifiers.len_as_bool import LenAsBool
-from any_hook.files_modifiers.local_imports_to_top import LocalImportsToTop
-from any_hook.files_modifiers.output import RecordingOutput
-from any_hook.files_modifiers.return_tuple_parens_drop import (
-    ReturnTupleParensDrop,
-)
-from any_hook.files_modifiers.typing_to_builtin import TypingToBuiltin
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._base import RecordingOutput
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+Agito = partial(CliModifier, type="agito")
+LenAsBool = partial(CliModifier, type="len-as-bool")
+LocalImportsToTop = partial(CliModifier, type="local-imports-to-top")
+ReturnTupleParensDrop = partial(CliModifier, type="return-tuple-parens-drop")
+TypingToBuiltin = partial(CliModifier, type="typing-to-builtin")
 
 
 class TestAgitoTransformer:
@@ -31,7 +30,6 @@ class TestAgitoTransformer:
             file_data = FileData(
                 path=test_file,
                 content=code,
-                module=parse_module(code),
             )
             agito.modify([file_data])
             return test_file.read_text()
@@ -69,7 +67,6 @@ class TestAgitoTransformer:
         file_data = FileData(
             path=test_file,
             content=code,
-            module=parse_module(code),
         )
         assert agito.modify([file_data])
         assert "import os\n" in test_file.read_text()
@@ -80,7 +77,7 @@ class TestAgitoFiltersAndDetectors:
     @staticmethod
     def _file_data(path: Path, code: str) -> FileData:
         path.write_text(code)
-        return FileData(path=path, content=code, module=parse_module(code))
+        return FileData(path=path, content=code)
 
     def test_excluded_path_skips_modification(self, tmp_path: Path) -> None:
         test_file = tmp_path / "test.py"
@@ -123,7 +120,7 @@ class TestAgitoFiltersAndDetectors:
         agito = Agito(
             modifiers=(
                 LenAsBool(),
-                CliDetector(
+                CliModifier(
                     type="forbidden-functions",
                     forbidden_functions=(hasattr.__name__,),
                     outputs=(recorder,),
@@ -148,7 +145,7 @@ class TestAgitoFiltersAndDetectors:
         agito = Agito(
             modifiers=(
                 LocalImportsToTop(),
-                CliDetector(type="local-imports", outputs=(recorder,)),
+                CliModifier(type="local-imports", outputs=(recorder,)),
             )
         )
         assert agito.modify([self._file_data(test_file, code)])
@@ -165,7 +162,7 @@ class TestAgitoFiltersAndDetectors:
         recorder = RecordingOutput()
         agito = Agito(
             modifiers=(
-                CliDetector(
+                CliModifier(
                     type="forbidden-functions",
                     forbidden_functions=(hasattr.__name__,),
                     outputs=(recorder,),

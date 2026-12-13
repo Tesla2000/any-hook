@@ -1,13 +1,13 @@
-import re
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
 
-from libcst import CSTTransformer, parse_module
-
-from any_hook import FileData
-from any_hook.files_modifiers.str_enum_inheritance import StrEnumInheritance
 from tests.modifiers._base import TransformerTestCase
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
+
+StrEnumInheritance = partial(CliModifier, type="str-enum-inheritance")
 
 
 class TestStrEnumInheritance(TransformerTestCase):
@@ -32,7 +32,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -60,7 +59,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -92,7 +90,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -128,7 +125,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -148,7 +144,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance()
             result = modifier.modify([file_data])
@@ -168,7 +163,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance()
             result = modifier.modify([file_data])
@@ -188,7 +182,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance()
             result = modifier.modify([file_data])
@@ -214,7 +207,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -246,7 +238,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(
                 convert_to_auto=False, convert_existing_str_enum=False
@@ -266,7 +257,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance()
             result = modifier.modify([file_data])
@@ -286,7 +276,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance()
             result = modifier.modify([file_data])
@@ -312,7 +301,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -338,7 +326,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -376,7 +363,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -404,7 +390,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=True)
             result = modifier.modify([file_data])
@@ -432,7 +417,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=False)
             result = modifier.modify([file_data])
@@ -462,7 +446,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=True)
             result = modifier.modify([file_data])
@@ -490,7 +473,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=True)
             result = modifier.modify([file_data])
@@ -518,7 +500,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=True)
             result = modifier.modify([file_data])
@@ -546,7 +527,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=True)
             result = modifier.modify([file_data])
@@ -572,7 +552,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(convert_to_auto=True)
             result = modifier.modify([file_data])
@@ -600,7 +579,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(
                 convert_to_auto=True, convert_existing_str_enum=True
@@ -623,7 +601,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(
                 convert_to_auto=True, convert_existing_str_enum=False
@@ -655,7 +632,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(
                 convert_to_auto=True, convert_existing_str_enum=True
@@ -689,7 +665,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(
                 convert_to_auto=True, convert_existing_str_enum=True
@@ -712,7 +687,6 @@ class TestStrEnumInheritance(TransformerTestCase):
             file_data = FileData(
                 path=file_path,
                 content=original_code,
-                module=parse_module(original_code),
             )
             modifier = StrEnumInheritance(
                 convert_to_auto=False, convert_existing_str_enum=True
@@ -801,12 +775,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 ACTIVE = "active"
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=False
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=False)
+        )
+        assert result == expected
 
     def test_ann_assign_with_none_value(self):
         code = dedent("""
@@ -856,12 +828,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 PENDING = auto()
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_ann_assign_convert_with_convert_to_auto(self):
         code = dedent("""
@@ -877,12 +847,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 PENDING: str = auto()
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_assign_non_matching_member_name(self):
         code = dedent("""
@@ -896,12 +864,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 ACTIVE = "different"
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_ann_assign_non_matching_member_name(self):
         code = dedent("""
@@ -915,12 +881,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 ACTIVE: str = "different"
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_assign_multiple_targets_with_convert_to_auto(self):
         code = dedent("""
@@ -934,12 +898,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 ACTIVE = PENDING = "active"
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_assign_attribute_target_with_convert_to_auto(self):
         code = dedent("""
@@ -953,12 +915,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 obj.x = "active"
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_ann_assign_attribute_target_with_convert_to_auto(self):
         code = dedent("""
@@ -972,12 +932,10 @@ class TestStrEnumInheritance(TransformerTestCase):
                 obj.x: str = "active"
         """).lstrip()
 
-        transformer = StrEnumInheritance(
-            convert_to_auto=True
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
-        module = parse_module(code)
-        result = module.visit(transformer)
-        assert result.code == expected
+        result = self._transform(
+            code, StrEnumInheritance(convert_to_auto=True)
+        )
+        assert result == expected
 
     def test_imports_unchanged_when_str_enum_already_imported_and_enum_still_used(
         self,
@@ -998,7 +956,7 @@ class TestStrEnumInheritance(TransformerTestCase):
         """).lstrip()
         self._assert_transformation(code, expected)
 
-    def _create_transformer(self) -> CSTTransformer:
+    def _modifier(self) -> CliModifier:
         return StrEnumInheritance(
             convert_to_auto=False, convert_existing_str_enum=False
-        ).create_transformer(re.compile(r"#\s*ignore", re.IGNORECASE))
+        )

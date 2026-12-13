@@ -1,5 +1,5 @@
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    any_hook_detectors::cli::main()
+    any_hook::cli::main()
 }

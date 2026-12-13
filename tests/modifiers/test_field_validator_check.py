@@ -3,13 +3,11 @@ from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput, TransformerTestCase
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
-FieldValidatorCheck = partial(CliDetector, type="field-validator-check")
+FieldValidatorCheck = partial(CliModifier, type="field-validator-check")
 
 
 class TestFieldValidatorCheck(TransformerTestCase):
@@ -230,15 +228,11 @@ class TestFieldValidatorCheck(TransformerTestCase):
                 pass
         """).lstrip()
         modifier = FieldValidatorCheck(excluded_paths=["test.py"])
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         assert not modifier.modify([file_data])
 
     def _check(self, code: str) -> bool:
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         return FieldValidatorCheck().modify([file_data])
 
     def test_output_includes_line_number(self):
@@ -251,13 +245,8 @@ class TestFieldValidatorCheck(TransformerTestCase):
                     return v.strip()
         """).lstrip()
         recorder = RecordingOutput()
-        file_data = FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        file_data = FileData(path=Path("test.py"), content=code)
         FieldValidatorCheck(outputs=(recorder,)).modify([file_data])
         assert re.match(
             r"test\.py:\d+: field_validator ", recorder.messages[0]
         )
-
-    def _create_transformer(self):
-        raise NotImplementedError

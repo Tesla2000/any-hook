@@ -3,14 +3,12 @@ from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
-from libcst import parse_module
-
-from any_hook import FileData
 from tests.modifiers._base import RecordingOutput
-from tests.modifiers._cli import CliDetector
+from tests.modifiers._cli_modifier import CliModifier
+from tests.modifiers._file_data import FileData
 
 ModelValidatorReturnCheck = partial(
-    CliDetector, type="model-validator-return-check"
+    CliModifier, type="model-validator-return-check"
 )
 
 
@@ -184,6 +182,4 @@ class TestModelValidatorReturnCheck:
 
     @staticmethod
     def _file_data(code: str) -> FileData:
-        return FileData(
-            path=Path("test.py"), content=code, module=parse_module(code)
-        )
+        return FileData(path=Path("test.py"), content=code)

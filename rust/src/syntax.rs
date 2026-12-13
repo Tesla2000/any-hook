@@ -234,13 +234,13 @@ mod tests {
         let source = file("a: dict[str, int]\nb = dict[str, int]\nc: x.Y[int]\n");
         let mut found = Vec::new();
         for_each_node(source.root(), |node| {
-            if let Some(subscripted) = subscripted(node) {
-                if matches!(node.kind(), "subscript" | "generic_type") {
-                    found.push((
-                        source.text(subscripted.value).to_string(),
-                        subscripted.elements.len(),
-                    ));
-                }
+            if let Some(subscripted) = subscripted(node)
+                && matches!(node.kind(), "subscript" | "generic_type")
+            {
+                found.push((
+                    source.text(subscripted.value).to_string(),
+                    subscripted.elements.len(),
+                ));
             }
         });
         assert_eq!(
