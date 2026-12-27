@@ -12,8 +12,8 @@ class TestReadme:
             for line in _README.read_text().splitlines()
             if line.startswith("### ")
         }
-        modifiers = CliModifier.run_cli(
-            ("--list-modifiers",)
-        ).stdout.splitlines()
+        modifiers = CliModifier.run_cli((
+            "--list-modifiers",
+        )).stdout.splitlines()
         assert modifiers
         assert set(modifiers) <= headings
