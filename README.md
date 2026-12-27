@@ -1109,6 +1109,23 @@ any-hook --modifiers '[{
 }]'
 ```
 
+#### Modifiers from a JSON file
+
+`--modifiers` also accepts the path of a JSON file. If the value is the path of an existing file, the JSON is read from that file. Otherwise the value is parsed as inline JSON. Relative paths are resolved against the working directory.
+
+`modifiers.json`:
+
+```json
+[
+    {"type": "object-to-any"},
+    {"type": "local-imports"}
+]
+```
+
+```bash
+any-hook --modifiers modifiers.json src/*.py
+```
+
 ### Pre-commit Integration
 
 Add to your `.pre-commit-config.yaml`:
