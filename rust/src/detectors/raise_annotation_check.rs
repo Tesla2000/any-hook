@@ -6,12 +6,12 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector};
+use super::{Detector, FileDetector, per_file};
 use crate::exceptions::{annotated_exceptions, is_covered};
 use crate::finding::Finding;
-use crate::imports::{default_source_roots, ImportResolver, ModuleSummary};
+use crate::imports::{ImportResolver, ModuleSummary, default_source_roots};
 use crate::source::SourceFile;
-use crate::syntax::{base_name, first_line, for_each_node, named_children, walk, Visit};
+use crate::syntax::{Visit, base_name, first_line, for_each_node, named_children, walk};
 
 pub const NAME: &str = "raise-annotation-check";
 
@@ -360,7 +360,9 @@ mod tests {
 
     #[test]
     fn bare_raise_uses_the_enclosing_handler() {
-        let found = run("def f():\n    try:\n        pass\n    except (ValueError, TypeError):\n        raise\n");
+        let found = run(
+            "def f():\n    try:\n        pass\n    except (ValueError, TypeError):\n        raise\n",
+        );
         assert_eq!(
             found,
             vec![
@@ -396,7 +398,9 @@ mod tests {
 
     #[test]
     fn bare_raise_in_a_nested_handler_uses_the_innermost_one() {
-        let found = run("def f():\n    try:\n        pass\n    except KeyError:\n        try:\n            pass\n        except OSError:\n            raise\n        raise\n");
+        let found = run(
+            "def f():\n    try:\n        pass\n    except KeyError:\n        try:\n            pass\n        except OSError:\n            raise\n        raise\n",
+        );
         assert_eq!(
             found,
             vec![
@@ -547,8 +551,11 @@ mod tests {
             )],
         );
         assert_eq!(found.len(), 1);
-        assert!(found[0]
-            .ends_with("caller.py:3: call to risky_call() may raise ValueError unhandled in run"));
+        assert!(
+            found[0].ends_with(
+                "caller.py:3: call to risky_call() may raise ValueError unhandled in run"
+            )
+        );
     }
 
     #[test]
@@ -598,10 +605,12 @@ mod tests {
 
     #[test]
     fn unknown_options_are_rejected() {
-        assert!(check_with(
-            r#"{"type": "raise-annotation-check", "bogus": 1}"#,
-            "x = 1\n"
-        )
-        .is_err());
+        assert!(
+            check_with(
+                r#"{"type": "raise-annotation-check", "bogus": 1}"#,
+                "x = 1\n"
+            )
+            .is_err()
+        );
     }
 }

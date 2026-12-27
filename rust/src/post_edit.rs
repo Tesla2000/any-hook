@@ -31,7 +31,30 @@ pub fn run(mut input: impl Read) -> Result<ExitCode> {
     let Some(file_path) = edited_python_file(&payload) else {
         return Ok(ExitCode::SUCCESS);
     };
-    let Some(config_path) = find_config(&file_path) else {
+    let content = std::fs::read_to_string(&file_path)
+        .with_context(|| format!("cannot read {}", file_path.display()))?;
+    check(&file_path, content)
+}
+
+pub fn run_stdin_as(path: &Path, mut input: impl Read) -> Result<ExitCode> {
+    if path
+        .extension()
+        .is_none_or(|extension| extension != PYTHON_EXTENSION)
+    {
+        return Ok(ExitCode::SUCCESS);
+    }
+    let mut content = String::new();
+    input.read_to_string(&mut content)?;
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    check(&absolute, content)
+}
+
+fn check(file_path: &Path, content: String) -> Result<ExitCode> {
+    let Some(config_path) = find_config(file_path) else {
         return Ok(ExitCode::SUCCESS);
     };
     let root = config_path
@@ -40,7 +63,7 @@ pub fn run(mut input: impl Read) -> Result<ExitCode> {
         .to_path_buf();
     let relative = file_path
         .strip_prefix(&root)
-        .unwrap_or(&file_path)
+        .unwrap_or(file_path)
         .to_path_buf();
     let configs = precommit::modifier_configs(&config_path, &relative.to_string_lossy())?;
     let detectors: Vec<_> = detectors::build_all(&configs)?
@@ -50,8 +73,6 @@ pub fn run(mut input: impl Read) -> Result<ExitCode> {
     if detectors.is_empty() {
         return Ok(ExitCode::SUCCESS);
     }
-    let content = std::fs::read_to_string(&file_path)
-        .with_context(|| format!("cannot read {}", file_path.display()))?;
     std::env::set_current_dir(&root)?;
     let violations = detectors::run_all(
         &detectors,
@@ -163,6 +184,36 @@ mod tests {
         let directory = project();
         assert_eq!(
             format!("{:?}", run_with(directory.path(), "gone.py").unwrap()),
+            format!("{:?}", ExitCode::SUCCESS)
+        );
+    }
+
+    #[test]
+    fn stdin_content_is_checked_as_the_given_file() {
+        let directory = project();
+        let target = directory.path().join("new.py");
+        assert_eq!(
+            format!(
+                "{:?}",
+                run_stdin_as(&target, "hasattr(x, 'y')\n".as_bytes()).unwrap()
+            ),
+            format!("{:?}", ExitCode::from(VIOLATIONS_EXIT_CODE))
+        );
+        assert!(!target.exists());
+    }
+
+    #[test]
+    fn stdin_content_of_other_files_is_skipped() {
+        let directory = project();
+        assert_eq!(
+            format!(
+                "{:?}",
+                run_stdin_as(
+                    &directory.path().join("a.txt"),
+                    "hasattr(x, 'y')\n".as_bytes()
+                )
+                .unwrap()
+            ),
             format!("{:?}", ExitCode::SUCCESS)
         );
     }

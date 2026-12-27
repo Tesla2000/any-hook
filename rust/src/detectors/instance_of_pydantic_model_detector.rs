@@ -6,9 +6,9 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector};
+use super::{Detector, FileDetector, per_file};
 use crate::finding::Finding;
-use crate::imports::{default_source_roots, ImportResolver, ModuleSummary};
+use crate::imports::{ImportResolver, ModuleSummary, default_source_roots};
 use crate::source::SourceFile;
 use crate::syntax::{
     children_by_field, dotted_name, first_line, for_each_node, last_line, subscripted,
@@ -188,7 +188,9 @@ mod tests {
 
     #[test]
     fn same_file_models_are_flagged() {
-        let found = run("from pydantic import BaseModel, InstanceOf\nclass Model(BaseModel):\n    pass\nclass Container(BaseModel):\n    model: InstanceOf[Model]\n");
+        let found = run(
+            "from pydantic import BaseModel, InstanceOf\nclass Model(BaseModel):\n    pass\nclass Container(BaseModel):\n    model: InstanceOf[Model]\n",
+        );
         assert_eq!(
             found,
             vec!["a.py:5: InstanceOf[Model] is unneeded - Model is already a Pydantic model"]
@@ -219,10 +221,10 @@ mod tests {
 
     #[test]
     fn unimported_names_are_ignored() {
-        assert!(run(
-            "class Model(BaseModel): ...\nx: InstanceOf[Model]\ny: other.InstanceOf[Model]\n"
-        )
-        .is_empty());
+        assert!(
+            run("class Model(BaseModel): ...\nx: InstanceOf[Model]\ny: other.InstanceOf[Model]\n")
+                .is_empty()
+        );
         assert!(run("from other import InstanceOf, BaseModel\nclass Model(BaseModel): ...\nx: InstanceOf[Model]\n").is_empty());
     }
 
@@ -304,7 +306,10 @@ mod tests {
         let usage = usage.to_str().unwrap();
         let from_import = check_files(
             &config,
-            &[(usage, "from pydantic import InstanceOf\nfrom models import Model, Plain\nclass C:\n    a: InstanceOf[Model]\n    b: InstanceOf[Plain]\n")],
+            &[(
+                usage,
+                "from pydantic import InstanceOf\nfrom models import Model, Plain\nclass C:\n    a: InstanceOf[Model]\n    b: InstanceOf[Plain]\n",
+            )],
         );
         assert_eq!(from_import.len(), 1);
         assert!(from_import[0].ends_with(
@@ -312,7 +317,10 @@ mod tests {
         ));
         let module_import = check_files(
             &config,
-            &[(usage, "import models\nfrom pydantic import InstanceOf\nclass C:\n    a: InstanceOf[models.Model]\n    b: InstanceOf[models.Plain]\n")],
+            &[(
+                usage,
+                "import models\nfrom pydantic import InstanceOf\nclass C:\n    a: InstanceOf[models.Model]\n    b: InstanceOf[models.Plain]\n",
+            )],
         );
         assert_eq!(module_import.len(), 1);
         assert!(module_import[0].contains("InstanceOf[models.Model]"));
@@ -320,10 +328,12 @@ mod tests {
 
     #[test]
     fn unknown_options_are_rejected() {
-        assert!(check_with(
-            r#"{"type": "instance-of-pydantic-model-detector", "bogus": 1}"#,
-            "x = 1\n"
-        )
-        .is_err());
+        assert!(
+            check_with(
+                r#"{"type": "instance-of-pydantic-model-detector", "bogus": 1}"#,
+                "x = 1\n"
+            )
+            .is_err()
+        );
     }
 }

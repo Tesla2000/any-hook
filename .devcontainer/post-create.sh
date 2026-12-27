@@ -7,11 +7,13 @@ git config --global --add safe.directory /workspace
 # pushes go over the forwarded SSH agent, so keep gh on the same protocol
 gh config set git_protocol ssh
 
-# shared agentic config (hooks, skills, agents, commands, rules) comes from submodules
-git submodule update --init --recursive
 # trust GitHub's host key once so submodule fetches over SSH don't stop at the prompt
 mkdir -p /home/dev/.ssh
 ssh-keygen -F github.com >/dev/null 2>&1 || ssh-keyscan github.com >> /home/dev/.ssh/known_hosts 2>/dev/null || true
+# shared agentic config (hooks, skills, agents, commands, rules) comes from submodules.
+# .devcontainer is skipped: it is already checked out (this script lives in it), and /workspace
+# is the host checkout, so updating it would move it off the branch being worked on
+git -c submodule..devcontainer.update=none submodule update --init --recursive
 # register the four plugin marketplaces and install the plugins into the user scope;
 # the project settings.json (read-only in the container) already enables them
 if command -v claude >/dev/null 2>&1; then

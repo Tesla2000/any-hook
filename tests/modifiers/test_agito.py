@@ -132,9 +132,10 @@ class TestAgitoFiltersAndDetectors:
             for name in ("a.py", "b.py", "c.py")
         ]
         assert agito.modify(files)
-        assert [message.split(":")[0] for message in recorder.messages] == [
-            str(tmp_path / name) for name in ("a.py", "b.py", "c.py")
-        ]
+        assert (
+            [message.split(":")[0] for message in recorder.messages]
+            == [str(tmp_path / name) for name in ("a.py", "b.py", "c.py")]
+        )
 
     def test_native_detectors_see_the_files_before_they_are_fused(
         self, tmp_path: Path
