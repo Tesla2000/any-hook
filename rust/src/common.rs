@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use regex::{Regex, RegexBuilder};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
@@ -97,7 +97,9 @@ fn compile_patterns(patterns: &[String]) -> Result<Vec<PathPattern>> {
 fn parse_line_range(entry: &str) -> Result<LineRange> {
     let format = Regex::new(EXCLUDED_LINES_FORMAT)?;
     if !format.is_match(entry) {
-        bail!("invalid excluded_lines entry {entry:?}, expected \"path_glob:line\" or \"path_glob:start-end\"");
+        bail!(
+            "invalid excluded_lines entry {entry:?}, expected \"path_glob:line\" or \"path_glob:start-end\""
+        );
     }
     let (glob, specification) = entry
         .rsplit_once(':')

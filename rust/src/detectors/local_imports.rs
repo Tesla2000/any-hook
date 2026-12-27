@@ -1,10 +1,10 @@
 use anyhow::Result;
 use serde_json::{Map, Value};
 
-use super::{per_file, Detector, FileDetector, NoOptions};
+use super::{Detector, FileDetector, NoOptions, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
-use crate::syntax::{first_line, last_line, walk, Visit};
+use crate::syntax::{Visit, first_line, last_line, walk};
 
 pub const NAME: &str = "local-imports";
 
@@ -70,20 +70,24 @@ mod tests {
 
     #[test]
     fn top_level_imports_are_allowed() {
-        assert!(check(
-            CONFIG,
-            "import os\nfrom sys import path\n\ndef f():\n    return os\n"
-        )
-        .is_empty());
+        assert!(
+            check(
+                CONFIG,
+                "import os\nfrom sys import path\n\ndef f():\n    return os\n"
+            )
+            .is_empty()
+        );
     }
 
     #[test]
     fn imports_in_top_level_conditionals_are_allowed() {
-        assert!(check(
-            CONFIG,
-            "if x:\n    import os\ntry:\n    import y\nexcept ImportError:\n    pass\n"
-        )
-        .is_empty());
+        assert!(
+            check(
+                CONFIG,
+                "if x:\n    import os\ntry:\n    import y\nexcept ImportError:\n    pass\n"
+            )
+            .is_empty()
+        );
     }
 
     #[test]

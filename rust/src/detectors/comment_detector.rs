@@ -3,7 +3,7 @@ use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::{per_file, Detector, FileDetector};
+use super::{Detector, FileDetector, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
 use crate::syntax::{first_line, for_each_node};
