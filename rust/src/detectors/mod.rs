@@ -132,6 +132,7 @@ const REGISTRY: &[(&str, Builder)] = &[
         static_method_class_reference::NAME,
         static_method_class_reference::build,
     ),
+    (small_package_check::NAME, small_package_check::build),
     (test_if_checker::NAME, test_if_checker::build),
 ];
 
@@ -212,6 +213,7 @@ pub mod multiple_public_classes_check;
 pub mod private_import_detector;
 pub mod raise_annotation_check;
 pub mod static_method_class_reference;
+pub mod small_package_check;
 pub mod test_if_checker;
 
 #[cfg(test)]
