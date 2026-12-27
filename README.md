@@ -787,16 +787,16 @@ while queue:
 
 ### small-package-check
 
-Flags Python package folders that hold only `__init__.py` and at most one other `.py` file.
+Flags folders that contain nothing but Python files: at most one `.py` file besides `__init__.py`.
 
 **What it does:**
-- Looks at the folders of the files passed to the hook that contain an `__init__.py`
-- Counts the `.py` files directly in each such folder, excluding `__init__.py` (subpackages, `.pyi` and other files are not counted)
-- Reports the folder when the count is at most `max_other_files`
+- Looks at the folders of the files passed to the hook
+- Reports a folder when every entry in it is a `.py` file (`__init__.py` included) and at most `max_other_files` of them are not `__init__.py`
+- Any subdirectory or non-Python file in the folder means it is not reported
 - Returns exit code 1 if any folder is reported, 0 otherwise
 
 **Options:**
-- `max_other_files` (optional, default `1`) — largest number of other `.py` files a package may contain and still be reported
+- `max_other_files` (optional, default `1`) — largest number of `.py` files, other than `__init__.py`, a folder may contain and still be reported
 
 **Example:**
 ```json
