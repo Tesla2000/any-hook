@@ -45,7 +45,11 @@ pub fn run_stdin_as(path: &Path, mut input: impl Read) -> Result<ExitCode> {
     }
     let mut content = String::new();
     input.read_to_string(&mut content)?;
-    let absolute = std::env::current_dir()?.join(path);
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
     check(&absolute, content)
 }
 
