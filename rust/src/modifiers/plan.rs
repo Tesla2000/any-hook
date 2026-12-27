@@ -1,3 +1,5 @@
+use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -280,10 +282,19 @@ fn separate(modifier: &Value) -> Result<Group> {
     Ok(group)
 }
 
+pub fn modifiers_json(argument: &str) -> Result<String> {
+    let path = Path::new(argument);
+    if !path.is_file() {
+        return Ok(argument.to_owned());
+    }
+    fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))
+}
+
 pub fn plan(arguments: &[String], convert_to_agito: bool) -> Result<Vec<Group>> {
     let mut modifiers = Vec::new();
     for argument in arguments {
-        match serde_json::from_str(argument).context("--modifiers is not valid JSON")? {
+        let text = modifiers_json(argument)?;
+        match serde_json::from_str(&text).context("--modifiers is not valid JSON")? {
             Value::Array(values) => modifiers.extend(values),
             value => modifiers.push(value),
         }
@@ -369,6 +380,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(groups.len(), 2);
+    }
+
+    #[test]
+    fn an_existing_file_is_read_as_modifiers() {
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("modifiers.json");
+        std::fs::write(&file, r#"[{"type": "len-as-bool"}, {"type": "any-to-object"}]"#).unwrap();
+        let groups = plan(&[file.display().to_string()], false).unwrap();
+        assert_eq!(groups.len(), 2);
+    }
+
+    #[test]
+    fn a_file_with_invalid_json_is_an_error() {
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("modifiers.json");
+        std::fs::write(&file, "not json").unwrap();
+        assert!(plan(&[file.display().to_string()], false).is_err());
+    }
+
+    #[test]
+    fn a_missing_path_is_parsed_as_inline_json() {
+        assert!(plan(&["modifiers.json".to_owned()], false).is_err());
+    }
+
+    #[test]
+    fn modifiers_json_returns_inline_arguments_unchanged() {
+        assert_eq!(modifiers_json(r#"[{"type": "mark-any"}]"#).unwrap(), r#"[{"type": "mark-any"}]"#);
     }
 
     #[test]
