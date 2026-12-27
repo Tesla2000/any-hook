@@ -35,6 +35,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [raise-annotation-check](#raise-annotation-check)
   - [remove-f-prefix](#remove-f-prefix)
   - [return-tuple-parens-drop](#return-tuple-parens-drop)
+  - [static-method-class-reference](#static-method-class-reference)
   - [str-enum-inheritance](#str-enum-inheritance)
   - [test-if-checker](#test-if-checker)
   - [typing-to-builtin](#typing-to-builtin)
@@ -249,6 +250,43 @@ import json
 from . import utils
 def process():
     return json.dumps({})
+```
+
+### static-method-class-reference
+
+Detects `@staticmethod` methods that refer to the class they belong to by name.
+
+**What it does:**
+- Reports a `@staticmethod` (also `@builtins.staticmethod`) whose body mentions the name of its own class, for example `Slots.other(...)`, `Slots(...)` or `isinstance(x, Slots)`
+- Such a method should be a `@classmethod` that uses `cls`
+- References to other classes are accepted
+- Attribute names (`obj.Slots`) and keyword names (`f(Slots=1)`) are not references
+- Nested classes in the body are not inspected
+
+**Example:**
+```python
+# Flagged
+class Slots:
+    @staticmethod
+    def run(value):
+        return Slots.other(value)
+
+# OK
+class Slots:
+    @classmethod
+    def run(cls, value):
+        return cls.other(value)
+
+# Suppressed
+class Slots:
+    @staticmethod  # ignore
+    def run(value):
+        return Slots.other(value)
+```
+
+**Configuration:**
+```json
+{"type": "static-method-class-reference"}
 ```
 
 ### str-enum-inheritance
