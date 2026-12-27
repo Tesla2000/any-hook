@@ -36,6 +36,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [remove-f-prefix](#remove-f-prefix)
   - [return-tuple-parens-drop](#return-tuple-parens-drop)
   - [static-method-class-reference](#static-method-class-reference)
+  - [small-package-check](#small-package-check)
   - [str-enum-inheritance](#str-enum-inheritance)
   - [test-if-checker](#test-if-checker)
   - [typing-to-builtin](#typing-to-builtin)
@@ -782,6 +783,34 @@ if items:
     process(items)
 while queue:
     queue.pop()
+```
+
+### small-package-check
+
+Flags Python package folders that hold only `__init__.py` and at most one other `.py` file.
+
+**What it does:**
+- Looks at the folders of the files passed to the hook that contain an `__init__.py`
+- Counts the `.py` files directly in each such folder, excluding `__init__.py` (subpackages, `.pyi` and other files are not counted)
+- Reports the folder when the count is at most `max_other_files`
+- Returns exit code 1 if any folder is reported, 0 otherwise
+
+**Options:**
+- `max_other_files` (optional, default `1`) — largest number of other `.py` files a package may contain and still be reported
+
+**Example:**
+```json
+{"type": "small-package-check", "max_other_files": 1}
+```
+
+**Configuration:**
+```yaml
+- repo: https://github.com/Tesla2000/any-hook
+  hooks:
+    - id: any-hook
+      args:
+        - --modifiers
+        - '[{"type": "small-package-check"}]'
 ```
 
 ### test-if-checker

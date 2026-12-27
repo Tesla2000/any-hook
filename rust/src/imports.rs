@@ -14,7 +14,7 @@ use crate::syntax::{children_by_field, dotted_name, named_children};
 
 const PYTHON_PATH: &str = "PYTHONPATH";
 const MODULE_SUFFIX: &str = "py";
-const PACKAGE_FILE: &str = "__init__.py";
+pub const PACKAGE_FILE: &str = "__init__.py";
 const DEFAULT_SOURCE_ROOT: &str = ".";
 
 pub fn default_source_roots() -> Vec<PathBuf> {
