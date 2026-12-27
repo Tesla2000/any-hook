@@ -128,6 +128,10 @@ const REGISTRY: &[(&str, Builder)] = &[
         private_import_detector::build,
     ),
     (raise_annotation_check::NAME, raise_annotation_check::build),
+    (
+        static_method_class_reference::NAME,
+        static_method_class_reference::build,
+    ),
     (test_if_checker::NAME, test_if_checker::build),
 ];
 
@@ -207,6 +211,7 @@ pub mod model_validator_return_check;
 pub mod multiple_public_classes_check;
 pub mod private_import_detector;
 pub mod raise_annotation_check;
+pub mod static_method_class_reference;
 pub mod test_if_checker;
 
 #[cfg(test)]
