@@ -8,13 +8,17 @@ Synopsis
 
 .. code-block:: bash
 
-   any-hook --modifiers '<json>' [--convert_to_agito true|false] FILE...
+   any-hook --modifiers '<json or path>' [--convert_to_agito true|false] FILE...
    any-hook --list-modifiers
    any-hook --post-edit < payload.json
 
 ``--modifiers`` takes a JSON list of modifier configurations and can be repeated. Every entry has a
 ``type`` naming the modifier (see :doc:`modifiers/index` and ``any-hook --list-modifiers``) and the
 options of that modifier. Files that do not end in ``.py`` are ignored.
+
+If the value is the path of an existing file, the JSON is read from that file instead, for example
+``any-hook --modifiers modifiers.json FILE...``. Relative paths are resolved against the working
+directory. Any other value is parsed as inline JSON.
 
 Common options
 --------------
