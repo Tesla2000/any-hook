@@ -20,7 +20,7 @@ const POST_EDIT_ERROR_EXIT_CODE: u8 = 1;
     about = "Group of pre-commit hooks of various purposes"
 )]
 struct Cli {
-    #[arg(long, action = ArgAction::Append, value_name = "JSON", help = "JSON list of modifier configurations")]
+    #[arg(long, action = ArgAction::Append, value_name = "JSON", help = "JSON list of modifier configurations, or the path of a JSON file containing it")]
     modifiers: Vec<String>,
     #[arg(
         long = "convert_to_agito",

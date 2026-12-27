@@ -25,6 +25,17 @@ class TestCommandLine:
         assert run.reports == ["Local import detected"]
         assert run.code == 1
 
+    def test_modifiers_read_from_a_file(self, tmp_path: Path):
+        modifiers = tmp_path / "modifiers.json"
+        modifiers.write_text(json.dumps([_LOCAL_IMPORTS, _PRINT]))
+        sample = tmp_path / "sample.py"
+        sample.write_text(_SOURCE)
+        completed = CliModifier.run_cli(
+            ("--modifiers", str(modifiers), sample.name), cwd=tmp_path
+        )
+        assert completed.returncode == 1
+        assert "Local import detected" in completed.stdout
+
     def test_every_detector_runs_without_agito(self, tmp_path: Path):
         run = self._run(
             tmp_path,
