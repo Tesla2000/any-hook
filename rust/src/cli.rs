@@ -35,6 +35,12 @@ struct Cli {
         help = "Check the file of a Claude Code PostToolUse payload read from stdin"
     )]
     post_edit: bool,
+    #[arg(
+        long,
+        value_name = "PATH",
+        help = "Check the contents on stdin as if they were the Python file at PATH, which need not exist yet"
+    )]
+    check_stdin_as: Option<PathBuf>,
     #[arg(long, help = "Print the names of the modifiers and exit")]
     list_modifiers: bool,
     paths: Vec<PathBuf>,
@@ -49,7 +55,7 @@ fn is_broken_pipe(error: &anyhow::Error) -> bool {
 
 pub fn main() -> ExitCode {
     let cli = Cli::parse();
-    let error_code = if cli.post_edit {
+    let error_code = if cli.post_edit || cli.check_stdin_as.is_some() {
         POST_EDIT_ERROR_EXIT_CODE
     } else {
         ERROR_EXIT_CODE
@@ -71,6 +77,9 @@ fn execute(cli: &Cli) -> Result<ExitCode> {
             writeln!(out, "{name}")?;
         }
         return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(path) = &cli.check_stdin_as {
+        return post_edit::run_stdin_as(path, std::io::stdin());
     }
     if cli.post_edit {
         return post_edit::run(std::io::stdin());

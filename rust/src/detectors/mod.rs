@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::{anyhow, bail, Context, Result};
-use serde::de::DeserializeOwned;
+use anyhow::{Context, Result, anyhow, bail};
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 use crate::common::Common;
@@ -216,7 +216,7 @@ pub mod testing {
     use anyhow::Result;
     use serde_json::Value;
 
-    use super::{build_all, run_all, FileInput};
+    use super::{FileInput, build_all, run_all};
 
     pub fn check_with(config: &str, source: &str) -> Result<Vec<String>> {
         check_files_with(config, &[("a.py", source)])

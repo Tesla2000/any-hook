@@ -4,12 +4,12 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector};
+use super::{Detector, FileDetector, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
 use crate::syntax::{
-    decorated_function, decorator_expression, decorators, first_line, last_line, unwrap_type, walk,
-    Visit,
+    Visit, decorated_function, decorator_expression, decorators, first_line, last_line,
+    unwrap_type, walk,
 };
 
 pub const NAME: &str = "test-if-checker";

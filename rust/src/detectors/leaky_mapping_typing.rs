@@ -4,12 +4,12 @@ use anyhow::Result;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector, NoOptions};
+use super::{Detector, FileDetector, NoOptions, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
 use crate::syntax::{
-    base_name, children_by_field, first_line, last_line, named_children, subscripted,
-    union_operands, unwrap_type, walk, Visit,
+    Visit, base_name, children_by_field, first_line, last_line, named_children, subscripted,
+    union_operands, unwrap_type, walk,
 };
 
 pub const NAME: &str = "leaky-mapping-typing";

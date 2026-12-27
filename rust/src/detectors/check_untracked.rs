@@ -1,11 +1,11 @@
 use std::path::Path;
 use std::process::Command;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::{options, Detector, Scope};
+use super::{Detector, Scope, options};
 use crate::finding::Violation;
 use crate::source::SourceFile;
 

@@ -4,7 +4,7 @@ use tree_sitter::Node;
 
 use crate::builtin_exceptions;
 use crate::source::SourceFile;
-use crate::syntax::{base_name, subscripted, unwrap_type, Subscripted};
+use crate::syntax::{Subscripted, base_name, subscripted, unwrap_type};
 
 const ANNOTATED: &str = "Annotated";
 const MINIMUM_ANNOTATED_ELEMENTS: usize = 2;
