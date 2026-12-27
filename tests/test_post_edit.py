@@ -8,13 +8,11 @@ from tests.modifiers._cli_modifier import CliModifier
 _POST_EDIT = "--post-edit"
 _VIOLATIONS_EXIT_CODE = 2
 _ERROR_EXIT_CODE = 1
-_MODIFIERS = json.dumps(
-    [
-        {"type": "remove-f-prefix"},
-        {"type": "forbidden-functions", "forbidden_functions": ["hasattr"]},
-        {"type": "check-untracked", "directories": ["src"]},
-    ]
-)
+_MODIFIERS = json.dumps([
+    {"type": "remove-f-prefix"},
+    {"type": "forbidden-functions", "forbidden_functions": ["hasattr"]},
+    {"type": "check-untracked", "directories": ["src"]},
+])
 _PRE_COMMIT_CONFIG = f"""repos:
   - repo: https://github.com/Tesla2000/any-hook
     rev: v1
@@ -25,13 +23,11 @@ _PRE_COMMIT_CONFIG = f"""repos:
 
 
 def _payload(path: str, cwd: Path) -> str:
-    return json.dumps(
-        {
-            "cwd": str(cwd),
-            "tool_name": "Edit",
-            "tool_input": {"file_path": path},
-        }
-    )
+    return json.dumps({
+        "cwd": str(cwd),
+        "tool_name": "Edit",
+        "tool_input": {"file_path": path},
+    })
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector};
+use super::{Detector, FileDetector, per_file};
 use crate::finding::Finding;
 use crate::glob::path_parts;
 use crate::source::SourceFile;

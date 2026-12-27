@@ -2,7 +2,7 @@ use anyhow::Result;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector, NoOptions};
+use super::{Detector, FileDetector, NoOptions, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
 use crate::syntax::{
@@ -134,17 +134,21 @@ mod tests {
         );
         assert_eq!(
             output,
-            ["a.py:3: field_validator validate('name', 'age'): cls is not used or '*' is not among validated fields"]
+            [
+                "a.py:3: field_validator validate('name', 'age'): cls is not used or '*' is not among validated fields"
+            ]
         );
     }
 
     #[test]
     fn using_cls_or_the_wildcard_is_enough() {
-        assert!(check(
-            CONFIG,
-            &validator("@field_validator(\"name\")", "cls._clean(v)")
-        )
-        .is_empty());
+        assert!(
+            check(
+                CONFIG,
+                &validator("@field_validator(\"name\")", "cls._clean(v)")
+            )
+            .is_empty()
+        );
         assert!(check(CONFIG, &validator("@field_validator(\"*\")", "v.strip()")).is_empty());
         assert!(check(CONFIG, &validator("@field_validator(\"a\", \"*\")", "v")).is_empty());
     }

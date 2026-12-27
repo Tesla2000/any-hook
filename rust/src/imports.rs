@@ -461,9 +461,11 @@ mod tests {
 
     #[test]
     fn star_imports_bind_nothing() {
-        assert!(summary("a.py", "from x import *\n")
-            .bindings("y")
-            .is_empty());
+        assert!(
+            summary("a.py", "from x import *\n")
+                .bindings("y")
+                .is_empty()
+        );
     }
 
     #[test]
@@ -535,9 +537,11 @@ mod tests {
             directory.path().join("pkg/main.py").to_str().unwrap(),
             "from .child import Child\n",
         );
-        assert!(resolver
-            .is_subclass("Child", &module, &["BaseModel"])
-            .unwrap());
+        assert!(
+            resolver
+                .is_subclass("Child", &module, &["BaseModel"])
+                .unwrap()
+        );
     }
 
     #[test]
@@ -563,13 +567,17 @@ mod tests {
             directory.path().join("main.py").to_str().unwrap(),
             "from a import Thing\n",
         );
-        assert!(!resolver
-            .is_subclass("Thing", &module, &["BaseModel"])
-            .unwrap());
-        assert!(resolver
-            .declared_exceptions("Thing", &module)
-            .unwrap()
-            .is_none());
+        assert!(
+            !resolver
+                .is_subclass("Thing", &module, &["BaseModel"])
+                .unwrap()
+        );
+        assert!(
+            resolver
+                .declared_exceptions("Thing", &module)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -591,15 +599,19 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(declared.into_iter().collect::<Vec<_>>(), vec!["ValueError"]);
-        assert!(resolver
-            .declared_exceptions("safe", &module)
-            .unwrap()
-            .unwrap()
-            .is_empty());
-        assert!(resolver
-            .declared_exceptions("missing", &module)
-            .unwrap()
-            .is_none());
+        assert!(
+            resolver
+                .declared_exceptions("safe", &module)
+                .unwrap()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            resolver
+                .declared_exceptions("missing", &module)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -622,9 +634,11 @@ mod tests {
             directory.path().join("main.py").to_str().unwrap(),
             "from broken import Thing\n",
         );
-        assert!(resolver
-            .is_subclass("Thing", &module, &["BaseModel"])
-            .is_err());
+        assert!(
+            resolver
+                .is_subclass("Thing", &module, &["BaseModel"])
+                .is_err()
+        );
     }
 
     #[test]
@@ -639,8 +653,10 @@ mod tests {
             sources.path().join("main.py").to_str().unwrap(),
             "from lib import Thing\n",
         );
-        assert!(resolver
-            .is_subclass("Thing", &module, &["BaseModel"])
-            .unwrap());
+        assert!(
+            resolver
+                .is_subclass("Thing", &module, &["BaseModel"])
+                .unwrap()
+        );
     }
 }

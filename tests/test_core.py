@@ -24,14 +24,12 @@ class TestCore:
         txt_file = tmp_path / "test.txt"
         py_file.write_text(_F_STRING)
         txt_file.write_text(_F_STRING)
-        completed = CliModifier.run_cli(
-            (
-                "--modifiers",
-                json.dumps([{"type": "remove-f-prefix"}]),
-                str(py_file),
-                str(txt_file),
-            )
-        )
+        completed = CliModifier.run_cli((
+            "--modifiers",
+            json.dumps([{"type": "remove-f-prefix"}]),
+            str(py_file),
+            str(txt_file),
+        ))
         assert completed.returncode == _MODIFIED_EXIT_CODE
         assert py_file.read_text() == "x = 'hello'"
         assert txt_file.read_text() == _F_STRING
@@ -43,21 +41,17 @@ class TestCore:
         conflict_file = tmp_path / "conflict.py"
         f_string_file.write_text(_F_STRING)
         conflict_file.write_text(_CONFLICT)
-        completed = CliModifier.run_cli(
-            (
-                "--modifiers",
-                json.dumps(
-                    [
-                        {"type": "remove-f-prefix"},
-                        {"type": "pydantic-config-to-model-config"},
-                    ]
-                ),
-                "--convert_to_agito",
-                "false",
-                str(f_string_file),
-                str(conflict_file),
-            )
-        )
+        completed = CliModifier.run_cli((
+            "--modifiers",
+            json.dumps([
+                {"type": "remove-f-prefix"},
+                {"type": "pydantic-config-to-model-config"},
+            ]),
+            "--convert_to_agito",
+            "false",
+            str(f_string_file),
+            str(conflict_file),
+        ))
         assert completed.returncode == _ERROR_EXIT_CODE
         assert "Conflicting model_config" in completed.stderr
         assert "was modified" not in completed.stdout
@@ -75,11 +69,9 @@ class TestCore:
         included = tmp_path / "src" / "test.py"
         excluded = tmp_path / "test2.py"
         modifier = RemoveFPrefix(included_paths=("src/*.py",))
-        assert modifier.modify(
-            [
-                FileData(path=included, content=_F_STRING),
-                FileData(path=excluded, content=_F_STRING),
-            ]
-        )
+        assert modifier.modify([
+            FileData(path=included, content=_F_STRING),
+            FileData(path=excluded, content=_F_STRING),
+        ])
         assert included.read_text() == "x = 'hello'"
         assert excluded.read_text() == _F_STRING

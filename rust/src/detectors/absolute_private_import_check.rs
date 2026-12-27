@@ -2,7 +2,7 @@ use anyhow::Result;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector, NoOptions};
+use super::{Detector, FileDetector, NoOptions, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
 use crate::syntax::{children_by_field, first_line, for_each_node, last_line};

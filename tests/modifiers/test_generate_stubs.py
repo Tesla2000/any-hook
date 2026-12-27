@@ -48,12 +48,10 @@ def transform_files(project: Path, stubgen: FakeStubgen) -> Callable[..., str]:
             (project / source).parent.mkdir(parents=True, exist_ok=True)
             (project / source).write_text((sources or stubs)[name])
             files.append(_make_file_data(source))
-        stubgen.write_stubs(
-            {
-                str(_SOURCE_DIRECTORY / name): content
-                for name, content in stubs.items()
-            }
-        )
+        stubgen.write_stubs({
+            str(_SOURCE_DIRECTORY / name): content
+            for name, content in stubs.items()
+        })
         GenerateStubs(
             directories=(_SOURCE_DIRECTORY,), output_dir=output_dir
         ).modify(files, project=project, environment=stubgen.environment())
@@ -110,8 +108,9 @@ class TestPydanticStubTransformer:
                 name: str = Field(default="anon")
         """)
         assert (
-            "def __init__(self, *, name: str = ...) -> None: ..."
-            in transform(code)
+            "def __init__(self, *, name: str = ...) -> None: ..." in transform(
+                code
+            )
         )
 
     def test_field_with_positional_default_treated_as_optional(
@@ -123,8 +122,9 @@ class TestPydanticStubTransformer:
                 name: str = Field("anon")
         """)
         assert (
-            "def __init__(self, *, name: str = ...) -> None: ..."
-            in transform(code)
+            "def __init__(self, *, name: str = ...) -> None: ..." in transform(
+                code
+            )
         )
 
     def test_field_with_default_factory_treated_as_optional(self, transform):
@@ -161,8 +161,9 @@ class TestPydanticStubTransformer:
                 name: Annotated[str, Field(default="anon")]
         """)
         assert (
-            "def __init__(self, *, name: str = ...) -> None: ..."
-            in transform(code)
+            "def __init__(self, *, name: str = ...) -> None: ..." in transform(
+                code
+            )
         )
 
     def test_field_with_positional_default_treated_as_optional_annotated(
@@ -176,8 +177,9 @@ class TestPydanticStubTransformer:
                 name: Annotated[str, Field("anon")]
         """)
         assert (
-            "def __init__(self, *, name: str = ...) -> None: ..."
-            in transform(code)
+            "def __init__(self, *, name: str = ...) -> None: ..." in transform(
+                code
+            )
         )
 
     def test_field_with_default_factory_treated_as_optional_annotated(

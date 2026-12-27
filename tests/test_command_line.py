@@ -83,21 +83,17 @@ class TestCommandLine:
     ) -> None:
         source = tmp_path / "a.py"
         source.write_text("x = f'a'\nhasattr(x, 'b')\n")
-        completed = CliModifier.run_cli(
-            (
-                "--modifiers",
-                json.dumps(
-                    [
-                        _REMOVE_F_PREFIX,
-                        {
-                            "type": "forbidden-functions",
-                            "forbidden_functions": ["hasattr"],
-                        },
-                    ]
-                ),
-                str(source),
-            )
-        )
+        completed = CliModifier.run_cli((
+            "--modifiers",
+            json.dumps([
+                _REMOVE_F_PREFIX,
+                {
+                    "type": "forbidden-functions",
+                    "forbidden_functions": ["hasattr"],
+                },
+            ]),
+            str(source),
+        ))
         assert completed.returncode == 1
         assert source.read_text() == "x = 'a'\nhasattr(x, 'b')\n"
         assert f"{source}:2: hasattr usage detected" in completed.stdout

@@ -2,7 +2,7 @@ use anyhow::Result;
 use serde_json::{Map, Value};
 use tree_sitter::Node;
 
-use super::{per_file, Detector, FileDetector, NoOptions};
+use super::{Detector, FileDetector, NoOptions, per_file};
 use crate::finding::Finding;
 use crate::source::SourceFile;
 use crate::syntax::{first_line, for_each_node, is_within};
@@ -92,11 +92,13 @@ mod tests {
 
     #[test]
     fn plain_usages_are_not_reported() {
-        assert!(check(
-            CONFIG,
-            "from typing import Any\nx = Any\ntype Alias = Any\n"
-        )
-        .is_empty());
+        assert!(
+            check(
+                CONFIG,
+                "from typing import Any\nx = Any\ntype Alias = Any\n"
+            )
+            .is_empty()
+        );
     }
 
     #[test]
