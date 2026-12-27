@@ -5,6 +5,8 @@ use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::modifiers::plan::modifiers_json;
+
 pub const CONFIG_FILE: &str = ".pre-commit-config.yaml";
 const HOOK_ID: &str = "any-hook";
 const MODIFIERS_FLAG: &str = "--modifiers";
@@ -51,7 +53,8 @@ pub fn modifier_configs(config_path: &Path, relative_path: &str) -> Result<Vec<V
             continue;
         }
         if let Some(json) = modifiers_argument(&hook.args) {
-            let parsed: Vec<Value> = serde_json::from_str(json)
+            let text = modifiers_json(json)?;
+            let parsed: Vec<Value> = serde_json::from_str(&text)
                 .with_context(|| format!("invalid {MODIFIERS_FLAG} of the {HOOK_ID} hook"))?;
             configs.extend(parsed);
         }
