@@ -1113,6 +1113,8 @@ any-hook --modifiers '[{
 
 `--modifiers` also accepts the path of a JSON file. If the value is the path of an existing file, the JSON is read from that file. Otherwise the value is parsed as inline JSON. Relative paths are resolved against the working directory.
 
+`--modifiers` can be repeated, and each value (file or inline JSON) is merged by concatenation: its entries are added in the order given on the command line. Entries are never replaced or deduplicated, so two entries with the same `type` both run.
+
 `modifiers.json`:
 
 ```json

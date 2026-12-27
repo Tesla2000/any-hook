@@ -20,6 +20,10 @@ If the value is the path of an existing file, the JSON is read from that file in
 ``any-hook --modifiers modifiers.json FILE...``. Relative paths are resolved against the working
 directory. Any other value is parsed as inline JSON.
 
+Multiple sources are merged by concatenation. Each ``--modifiers`` value, whether a file or inline
+JSON, contributes its entries in the order given on the command line. Entries are never replaced or
+deduplicated, so two entries with the same ``type`` both run.
+
 Common options
 --------------
 
