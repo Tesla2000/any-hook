@@ -60,7 +60,7 @@ You will write, modify, and refactor Python code following these principles:
 - **Ask clarifying questions** when requirements are ambiguous
 - **Explain your design decisions** when making significant architectural choices
 - **Validate** that your code follows all project coding guidelines
-- **Unless asked** don't run tests
+- Run the relevant tests and pre-commit hooks to verify changes
 
 ## Output Format
 
