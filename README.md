@@ -257,9 +257,10 @@ def process():
 Detects `@staticmethod` methods that refer to the class they belong to by name.
 
 **What it does:**
-- Reports a `@staticmethod` (also `@builtins.staticmethod`) whose body mentions the name of its own class, for example `Slots.other(...)`, `Slots(...)` or `isinstance(x, Slots)`
+- Reports a `@staticmethod` (also `@builtins.staticmethod`) whose body mentions the name of its own class, for example `Slots.other(...)` or `Slots(...)`
 - Such a method should be a `@classmethod` that uses `cls`
 - References to other classes are accepted
+- `isinstance(x, Slots)` and `issubclass(x, Slots)` are accepted: type checks against the interface are allowed
 - Attribute names (`obj.Slots`) and keyword names (`f(Slots=1)`) are not references
 - Nested classes in the body are not inspected
 

@@ -12,6 +12,7 @@ use crate::syntax::{
 pub const NAME: &str = "static-method-class-reference";
 
 const STATIC_METHOD: &str = "staticmethod";
+const TYPE_CHECKS: &[&str] = &["isinstance", "issubclass"];
 
 struct StaticMethodClassReference;
 
@@ -92,12 +93,33 @@ fn references_name(file: &SourceFile, body: Node<'_>, class_name: &str) -> bool 
         if node.kind() == "class_definition" {
             return false;
         }
-        if node.kind() == "identifier" && file.text(node) == class_name && !is_label(node) {
+        if node.kind() == "identifier"
+            && file.text(node) == class_name
+            && !is_label(node)
+            && !is_type_check_argument(file, node)
+        {
             found = true;
         }
         !found
     });
     found
+}
+
+fn is_type_check_argument(file: &SourceFile, identifier: Node<'_>) -> bool {
+    let Some(arguments) = identifier
+        .parent()
+        .filter(|parent| parent.kind() == "argument_list")
+    else {
+        return false;
+    };
+    let Some(call) = arguments
+        .parent()
+        .filter(|parent| parent.kind() == "call")
+    else {
+        return false;
+    };
+    call.child_by_field_name("function")
+        .is_some_and(|function| TYPE_CHECKS.contains(&file.text(function)))
 }
 
 fn is_label(identifier: Node<'_>) -> bool {
@@ -135,13 +157,20 @@ mod tests {
     }
 
     #[test]
-    fn isinstance_and_construction_of_the_class_are_reported() {
-        for body in ["return isinstance(value, Slots)", "return Slots()"] {
-            assert_eq!(
-                check(CONFIG, &method("@staticmethod", body)).len(),
-                1,
-                "{body}"
-            );
+    fn construction_of_the_class_is_reported() {
+        assert_eq!(
+            check(CONFIG, &method("@staticmethod", "return Slots()")).len(),
+            1
+        );
+    }
+
+    #[test]
+    fn type_checks_against_the_class_are_accepted() {
+        for body in [
+            "return isinstance(value, Slots)",
+            "return issubclass(value, Slots)",
+        ] {
+            assert!(check(CONFIG, &method("@staticmethod", body)).is_empty(), "{body}");
         }
     }
 

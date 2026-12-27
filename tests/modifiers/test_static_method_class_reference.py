@@ -30,12 +30,21 @@ class TestStaticMethodClassReference:
         """).lstrip()
         assert self._messages(code) == [RUN_MESSAGE]
 
-    def test_isinstance_of_own_class_reports_method_and_class(self):
+    def test_isinstance_of_own_class_no_violation(self):
         code = dedent("""
             class Slots:
                 @staticmethod
                 def run(value):
                     return isinstance(value, Slots)
+        """).lstrip()
+        assert self._messages(code) == []
+
+    def test_construction_of_own_class_reports_method_and_class(self):
+        code = dedent("""
+            class Slots:
+                @staticmethod
+                def run(value):
+                    return Slots(value)
         """).lstrip()
         assert self._messages(code) == [RUN_MESSAGE]
 

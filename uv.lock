@@ -27,7 +27,7 @@ wheels = [
 
 [[package]]
 name = "any-hook"
-version = "3.27.0"
+version = "3.28.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
