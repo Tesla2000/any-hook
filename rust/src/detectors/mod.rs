@@ -134,6 +134,10 @@ const REGISTRY: &[(&str, Builder)] = &[
     ),
     (small_package_check::NAME, small_package_check::build),
     (test_if_checker::NAME, test_if_checker::build),
+    (
+        too_many_public_methods_check::NAME,
+        too_many_public_methods_check::build,
+    ),
 ];
 
 pub fn names() -> Vec<&'static str> {
@@ -215,6 +219,7 @@ pub mod raise_annotation_check;
 pub mod static_method_class_reference;
 pub mod small_package_check;
 pub mod test_if_checker;
+pub mod too_many_public_methods_check;
 
 #[cfg(test)]
 pub mod testing {
