@@ -11,3 +11,5 @@
 /coverage.xml
 /junit.xml
 /rust/target/
+
+/.claude/cache/
