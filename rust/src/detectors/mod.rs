@@ -105,6 +105,10 @@ const REGISTRY: &[(&str, Builder)] = &[
         arbitrary_types_allowed_check::build,
     ),
     (check_untracked::NAME, check_untracked::build),
+    (
+        class_var_without_default_check::NAME,
+        class_var_without_default_check::build,
+    ),
     (comment_detector::NAME, comment_detector::build),
     (field_validator_check::NAME, field_validator_check::build),
     (forbidden_functions::NAME, forbidden_functions::build),
@@ -205,6 +209,7 @@ pub fn parse_all(inputs: Vec<FileInput>) -> Result<Vec<SourceFile>> {
 pub mod absolute_private_import_check;
 pub mod arbitrary_types_allowed_check;
 pub mod check_untracked;
+pub mod class_var_without_default_check;
 pub mod comment_detector;
 pub mod field_validator_check;
 pub mod forbidden_functions;
