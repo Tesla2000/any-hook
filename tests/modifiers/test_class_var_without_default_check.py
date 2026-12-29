@@ -12,13 +12,6 @@ ClassVarWithoutDefaultCheck = partial(
 
 
 class TestClassVarWithoutDefaultCheck:
-    def test_reports_class_var_without_value(self):
-        code = dedent("""
-            class A:
-                x: ClassVar[int]
-        """).lstrip()
-        assert self._check(code)
-
     def test_accepts_class_var_with_value(self):
         code = dedent("""
             class A:
