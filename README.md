@@ -18,6 +18,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [any-to-object](#any-to-object)
   - [arbitrary-types-allowed-check](#arbitrary-types-allowed-check)
   - [check-untracked](#check-untracked)
+  - [class-var-without-default-check](#class-var-without-default-check)
   - [combine-with](#combine-with)
   - [field-validator-check](#field-validator-check)
   - [forbidden-functions](#forbidden-functions)
@@ -898,6 +899,46 @@ class B:
 **Configuration:**
 ```json
 {"type": "too-many-public-methods-check", "max_public_methods": 2}
+```
+
+### class-var-without-default-check
+
+Detects `ClassVar` annotations in a class body that have no value. The type checker treats the name as defined, but the class has no such attribute at runtime, so `A.x` raises `AttributeError`.
+
+**What it does:**
+- Flags `x: ClassVar` and `x: ClassVar[...]` in a class body that has no assigned value
+- A name assigned later in the same class body (`x = 1`) is accepted
+- Protocol classes (`Protocol`, `Protocol[...]`, `typing.Protocol`) are skipped, since a Protocol declares a contract that concrete subclasses fill in
+- Nested classes are checked on their own
+- Reports the annotation line
+
+**Example:**
+```python
+# Flagged — no value
+class A:
+    x: ClassVar[int]
+
+# OK — has a value
+class B:
+    x: ClassVar[int] = 1
+
+# OK — assigned later in the body
+class C:
+    x: ClassVar[int]
+    x = 1
+
+# OK — Protocol
+class D(Protocol):
+    x: ClassVar[int]
+
+# Suppressed
+class E:
+    x: ClassVar[int]  # ignore
+```
+
+**Configuration:**
+```json
+{"type": "class-var-without-default-check"}
 ```
 
 ### typing-to-builtin
