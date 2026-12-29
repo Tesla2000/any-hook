@@ -39,6 +39,7 @@ A collection of customizable pre-commit hooks for Python code quality and transf
   - [small-package-check](#small-package-check)
   - [str-enum-inheritance](#str-enum-inheritance)
   - [test-if-checker](#test-if-checker)
+  - [too-many-public-methods-check](#too-many-public-methods-check)
   - [typing-to-builtin](#typing-to-builtin)
   - [utcnow-to-datetime-now](#utcnow-to-datetime-now)
   - [workflow-env-to-example](#workflow-env-to-example)
@@ -861,6 +862,42 @@ def test_something():
 def test_skipped():
     if condition:
         assert True
+```
+
+### too-many-public-methods-check
+
+Detects classes that define more public methods than the project allows.
+
+**What it does:**
+- Counts the methods defined directly in each class, including nested classes counted separately
+- A method is public if its name does not start with `_`, so private methods and dunders are not counted
+- Properties (`property`, `cached_property`, and `.setter`/`.getter`/`.deleter`) are not counted
+- `staticmethod` and `classmethod` methods are counted
+- Reports the class line when the count is above `max_public_methods`
+
+**Options:**
+- `max_public_methods` (optional, default `2`) — largest number of public methods a class may have and still be accepted
+
+**Example:**
+```python
+# Flagged — three public methods
+class A:
+    def a(self): ...
+    def b(self): ...
+    def c(self): ...
+
+# OK — properties and private methods are not counted
+class B:
+    @property
+    def a(self): ...
+    def b(self): ...
+    def c(self): ...
+    def _d(self): ...
+```
+
+**Configuration:**
+```json
+{"type": "too-many-public-methods-check", "max_public_methods": 2}
 ```
 
 ### typing-to-builtin
