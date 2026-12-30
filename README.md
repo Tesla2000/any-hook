@@ -791,6 +791,8 @@ while queue:
 
 Flags folders that contain nothing but Python files: at most one `.py` file besides `__init__.py`.
 
+**Why:** a package made of `__init__.py` and a single module adds a level of depth for no benefit. Imports go through `pkg.module` when the module could sit directly in the parent package. The check prevents that redundant depth increase: move the lone module up one level and delete the folder.
+
 **What it does:**
 - Looks at the folders of the files passed to the hook
 - Reports a folder when every entry in it is a `.py` file (`__init__.py` included) and at most `max_other_files` of them are not `__init__.py`
